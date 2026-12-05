@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nPick an item from a weighted loot table using a pre-generated random number\n`roll` in [0, 1). Let total = sum of all positive weights. Walk the table in\norder keeping a running sum of positive weights; return the first item whose\nrunning sum is greater than roll * total. Entries with weight <= 0 can never be\npicked. Throw InvalidOperationException if the table is null, empty or has a\ntotal weight of 0. Throw ArgumentOutOfRangeException if roll is outside [0, 1).\n\nUse this signature:\npublic static class Solution\n{\n    public static string PickLoot(List<(string item, int weight)> table, double roll);\n}\n"
+  }
+]

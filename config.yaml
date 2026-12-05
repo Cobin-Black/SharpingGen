@@ -1,0 +1,53 @@
+# SharpingGen experiment configuration.
+#
+# EXPERIMENT DESIGN (2 x 2 factorial):
+#   Factor A - prompting strategy (the variable we are testing): baseline vs improved
+#   Factor B - model (to check the effect holds across models): the models listed below
+# Every problem is run under every (model, condition) pair `runs_per_problem` times
+# (a model can override it - Gemini does 1 run because of its 20 requests/day free limit).
+# Generation settings below are IDENTICAL for both conditions.
+
+experiment_name: main
+
+runs_per_problem: 3      # repeated samples per (problem, model, condition) -> pass@1 is averaged
+temperature: 0.7         # same for both conditions; > 0 so the 3 runs show variability
+max_tokens: 8192         # generous so "thinking" models are not cut off mid-answer
+eval_workers: 4          # parallel C# builds during evaluation
+generation_workers: 2    # parallel API calls per model (keep low for free tiers)
+
+conditions: [baseline, improved]
+
+models:
+  # Google Gemini (free API key from https://aistudio.google.com/apikey)
+  # Run `python run.py models` to see which model ids your key can use and update `model` if needed.
+  - name: gemini-flash
+    model: gemini-3.5-flash       # gemini-2.5-flash is retired for new users; 3.8-flash timed out in testing
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key_env: GEMINI_API_KEY
+    requests_per_minute: 8        # free tier is ~10 RPM; stay under it
+    runs_per_problem: 1           # free tier allows only 20 requests/DAY, so 1 run instead of 3 (deadline)
+    # Estimated paid-tier list price in USD (check https://ai.google.dev/pricing and update).
+    # The free tier costs $0, but the report shows what it WOULD cost.
+    price_input_per_million: 0.0   # TODO: fill in Gemini 3.5 Flash paid prices from https://ai.google.dev/pricing
+    price_output_per_million: 0.0
+    extra_params: {}
+
+  # Groq (free, US-based; key from https://console.groq.com/keys - sign in with Google or email)
+  # Run `python run.py models` to see the exact model ids your key can use and update `model` if needed.
+  # Free tier is roughly 30 requests/min, 1000 requests/day, but only ~8000 tokens/min, so keep RPM low.
+  - name: groq-qwen
+    model: qwen/qwen3.8-27b
+    base_url: https://api.groq.com/openai/v1
+    api_key_env: GROQ_API_KEY
+    requests_per_minute: 4
+    max_tokens: 4096               # per-model override (same for both conditions) to stay under the free tokens/min cap
+    price_input_per_million: 0.0   # free tier
+    price_output_per_million: 0.0
+    extra_params: {}
+
+# Dry-run "model" that just returns our reference solutions. Used by
+# `python run.py dryrun` to test the whole pipeline without any API key.
+offline_model:
+  name: offline-reference
+  model: reference-solutions
+  provider: offline

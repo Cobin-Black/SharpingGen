@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nParse tabletop dice notation such as \"2d6+3\", \"d20\" or \"3D8-2\" into\n(count, sides, modifier).\n- Format: optional count, the letter 'd' (either case), sides, then an optional\n  \"+N\" or \"-N\" modifier. Surrounding whitespace is ignored; no spaces inside.\n- A missing count means 1; a missing modifier means 0.\n- count must be 1..100 and sides must be 2..1000.\n- Anything invalid (including null) throws a FormatException.\n\nUse this signature:\npublic static class Solution\n{\n    public static (int count, int sides, int modifier) ParseDice(string notation);\n}\n"
+  }
+]

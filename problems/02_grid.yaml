@@ -1,0 +1,287 @@
+# Tile-grid / map problems.
+
+- id: P11
+  title: In-bounds 4-way neighbors
+  category: grid
+  case_type: typical
+  description: |
+    Return the 4-directional neighbors of tile (x, y) on a grid of size
+    width x height, keeping only neighbors inside the grid (0 <= x < width,
+    0 <= y < height). Return them in this order: up (x, y-1), right (x+1, y),
+    down (x, y+1), left (x-1, y).
+  signature: |
+    public static class Solution
+    {
+        public static List<(int x, int y)> GetNeighbors4(int x, int y, int width, int height);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static List<(int x, int y)> GetNeighbors4(int x, int y, int width, int height)
+        {
+            var result = new List<(int x, int y)>();
+            var dirs = new (int dx, int dy)[] { (0, -1), (1, 0), (0, 1), (-1, 0) };
+            foreach (var (dx, dy) in dirs)
+            {
+                int nx = x + dx, ny = y + dy;
+                if (nx >= 0 && ny >= 0 && nx < width && ny < height) result.Add((nx, ny));
+            }
+            return result;
+        }
+    }
+  tests: |
+    T("middle tile", () => Check.Seq(new List<(int, int)> { (2, 1), (3, 2), (2, 3), (1, 2) }, Solution.GetNeighbors4(2, 2, 5, 5)));
+    T("top-left corner", () => Check.Seq(new List<(int, int)> { (1, 0), (0, 1) }, Solution.GetNeighbors4(0, 0, 5, 5)));
+    T("bottom-right corner", () => Check.Seq(new List<(int, int)> { (4, 3), (3, 4) }, Solution.GetNeighbors4(4, 4, 5, 5)));
+    T("1x1 grid", () => Check.Eq(0, Solution.GetNeighbors4(0, 0, 1, 1).Count));
+    T("single column", () => Check.Seq(new List<(int, int)> { (0, 1), (0, 3) }, Solution.GetNeighbors4(0, 2, 1, 5)));
+    T("middle has 4", () => Check.Eq(4, Solution.GetNeighbors4(5, 5, 10, 10).Count));
+
+- id: P12
+  title: Count islands on a tile map
+  category: grid
+  case_type: typical
+  description: |
+    The map is a 2D array where 1 = land and 0 = water (grid[row, col]). Count the
+    number of islands: groups of land tiles connected horizontally or vertically
+    (diagonals do NOT connect). An empty or null grid has 0 islands.
+  signature: |
+    public static class Solution
+    {
+        public static int CountIslands(int[,] grid);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int CountIslands(int[,] grid)
+        {
+            if (grid == null) return 0;
+            int rows = grid.GetLength(0), cols = grid.GetLength(1);
+            var seen = new bool[rows, cols];
+            int count = 0;
+            for (int r = 0; r < rows; r++)
+            for (int c = 0; c < cols; c++)
+            {
+                if (grid[r, c] != 1 || seen[r, c]) continue;
+                count++;
+                var q = new Queue<(int, int)>();
+                q.Enqueue((r, c)); seen[r, c] = true;
+                while (q.Count > 0)
+                {
+                    var (cr, cc) = q.Dequeue();
+                    foreach (var (dr, dc) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                    {
+                        int nr = cr + dr, nc = cc + dc;
+                        if (nr < 0 || nc < 0 || nr >= rows || nc >= cols) continue;
+                        if (grid[nr, nc] != 1 || seen[nr, nc]) continue;
+                        seen[nr, nc] = true; q.Enqueue((nr, nc));
+                    }
+                }
+            }
+            return count;
+        }
+    }
+  tests: |
+    T("one island", () => Check.Eq(1, Solution.CountIslands(new int[,] { { 1, 1, 0 }, { 0, 1, 0 }, { 0, 0, 0 } })));
+    T("diagonals do not connect", () => Check.Eq(2, Solution.CountIslands(new int[,] { { 1, 0 }, { 0, 1 } })));
+    T("all water", () => Check.Eq(0, Solution.CountIslands(new int[,] { { 0, 0 }, { 0, 0 } })));
+    T("all land", () => Check.Eq(1, Solution.CountIslands(new int[,] { { 1, 1, 1 }, { 1, 1, 1 }, { 1, 1, 1 } })));
+    T("empty grid", () => Check.Eq(0, Solution.CountIslands(new int[0, 0])));
+    T("five islands", () => Check.Eq(5, Solution.CountIslands(new int[,] { { 1, 0, 1, 0, 1 }, { 1, 0, 1, 0, 0 }, { 0, 0, 0, 1, 1 }, { 1, 1, 0, 0, 1 } })));
+
+- id: P13
+  title: Shortest path through a maze
+  category: grid
+  case_type: difficult
+  description: |
+    The map is given as an array of equal-length strings. 'S' is the start, 'E' is
+    the exit, '#' is a wall and '.' is floor. Moving one tile up, down, left or right
+    costs one step (no diagonals). Return the minimum number of steps from S to E,
+    or -1 if the exit cannot be reached. If the map has no 'S' or no 'E', throw an
+    ArgumentException.
+  signature: |
+    public static class Solution
+    {
+        public static int ShortestPath(string[] map);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int ShortestPath(string[] map)
+        {
+            if (map == null || map.Length == 0) throw new ArgumentException("empty map");
+            int rows = map.Length;
+            (int r, int c)? start = null, end = null;
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < map[r].Length; c++)
+                {
+                    if (map[r][c] == 'S') start = (r, c);
+                    if (map[r][c] == 'E') end = (r, c);
+                }
+            if (start == null || end == null) throw new ArgumentException("map needs S and E");
+            var dist = new Dictionary<(int, int), int> { [start.Value] = 0 };
+            var q = new Queue<(int r, int c)>();
+            q.Enqueue(start.Value);
+            while (q.Count > 0)
+            {
+                var cur = q.Dequeue();
+                if (cur == end.Value) return dist[cur];
+                foreach (var (dr, dc) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    int nr = cur.r + dr, nc = cur.c + dc;
+                    if (nr < 0 || nr >= rows || nc < 0 || nc >= map[nr].Length) continue;
+                    if (map[nr][nc] == '#' || dist.ContainsKey((nr, nc))) continue;
+                    dist[(nr, nc)] = dist[cur] + 1;
+                    q.Enqueue((nr, nc));
+                }
+            }
+            return -1;
+        }
+    }
+  tests: |
+    T("straight line", () => Check.Eq(2, Solution.ShortestPath(new[] { "S.E" })));
+    T("blocked", () => Check.Eq(-1, Solution.ShortestPath(new[] { "S#E" })));
+    T("adjacent", () => Check.Eq(1, Solution.ShortestPath(new[] { "SE" })));
+    T("around walls", () => Check.Eq(4, Solution.ShortestPath(new[] { "S.#", ".##", "..E" })));
+    T("winding maze", () => Check.Eq(13, Solution.ShortestPath(new[] { "S#...", ".#.#.", ".#.#.", "...#E" })));
+    T("missing exit throws", () => Check.Throws<ArgumentException>(() => Solution.ShortestPath(new[] { "S.." })));
+
+- id: P14
+  title: Rotate a tile grid 90 degrees clockwise
+  category: grid
+  case_type: typical
+  description: |
+    Rotate a 2D tile grid (grid[row, col]) 90 degrees clockwise and return it as a
+    NEW array. A grid with R rows and C columns becomes a grid with C rows and R
+    columns. The input array must not be modified.
+  signature: |
+    public static class Solution
+    {
+        public static int[,] RotateClockwise(int[,] grid);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int[,] RotateClockwise(int[,] grid)
+        {
+            int rows = grid.GetLength(0), cols = grid.GetLength(1);
+            var result = new int[cols, rows];
+            for (int r = 0; r < rows; r++)
+                for (int c = 0; c < cols; c++)
+                    result[c, rows - 1 - r] = grid[r, c];
+            return result;
+        }
+    }
+  tests: |
+    T("2x3 values", () => Check.Seq(new[] { 4, 1, 5, 2, 6, 3 }, Solution.RotateClockwise(new int[,] { { 1, 2, 3 }, { 4, 5, 6 } }).Cast<int>()));
+    T("2x3 dimensions", () => { var r = Solution.RotateClockwise(new int[,] { { 1, 2, 3 }, { 4, 5, 6 } }); Check.Eq(3, r.GetLength(0)); Check.Eq(2, r.GetLength(1)); });
+    T("1x1", () => Check.Seq(new[] { 7 }, Solution.RotateClockwise(new int[,] { { 7 } }).Cast<int>()));
+    T("3x3", () => Check.Seq(new[] { 7, 4, 1, 8, 5, 2, 9, 6, 3 }, Solution.RotateClockwise(new int[,] { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } }).Cast<int>()));
+    T("four rotations = identity", () => { var g = new int[,] { { 1, 2 }, { 3, 4 }, { 5, 6 } }; var r = Solution.RotateClockwise(Solution.RotateClockwise(Solution.RotateClockwise(Solution.RotateClockwise(g)))); Check.Seq(g.Cast<int>(), r.Cast<int>()); });
+    T("input not modified", () => { var g = new int[,] { { 1, 2 }, { 3, 4 } }; Solution.RotateClockwise(g); Check.Seq(new[] { 1, 2, 3, 4 }, g.Cast<int>()); });
+
+- id: P15
+  title: Bresenham line of sight cells
+  category: grid
+  case_type: difficult
+  description: |
+    Return every grid cell on the straight line from (x0, y0) to (x1, y1) using
+    Bresenham's line algorithm, in order from the start to the end, including both
+    endpoints. It must work for lines in every direction (any octant). Used for
+    line-of-sight checks on a tile map.
+  signature: |
+    public static class Solution
+    {
+        public static List<(int x, int y)> GetLineCells(int x0, int y0, int x1, int y1);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static List<(int x, int y)> GetLineCells(int x0, int y0, int x1, int y1)
+        {
+            var cells = new List<(int x, int y)>();
+            int dx = Math.Abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+            int dy = -Math.Abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+            int err = dx + dy;
+            while (true)
+            {
+                cells.Add((x0, y0));
+                if (x0 == x1 && y0 == y1) break;
+                int e2 = 2 * err;
+                if (e2 >= dy) { err += dy; x0 += sx; }
+                if (e2 <= dx) { err += dx; y0 += sy; }
+            }
+            return cells;
+        }
+    }
+  tests: |
+    T("single point", () => Check.Seq(new List<(int, int)> { (3, 3) }, Solution.GetLineCells(3, 3, 3, 3)));
+    T("horizontal", () => Check.Seq(new List<(int, int)> { (0, 0), (1, 0), (2, 0), (3, 0) }, Solution.GetLineCells(0, 0, 3, 0)));
+    T("vertical upwards", () => Check.Seq(new List<(int, int)> { (2, 3), (2, 2), (2, 1), (2, 0) }, Solution.GetLineCells(2, 3, 2, 0)));
+    T("diagonal", () => Check.Seq(new List<(int, int)> { (0, 0), (1, 1), (2, 2), (3, 3) }, Solution.GetLineCells(0, 0, 3, 3)));
+    T("shallow slope", () => Check.Seq(new List<(int, int)> { (0, 0), (1, 0), (2, 1), (3, 1), (4, 2), (5, 2) }, Solution.GetLineCells(0, 0, 5, 2)));
+    T("shallow slope reversed", () => Check.Seq(new List<(int, int)> { (5, 2), (4, 2), (3, 1), (2, 1), (1, 0), (0, 0) }, Solution.GetLineCells(5, 2, 0, 0)));
+    T("steep slope", () => Check.Seq(new List<(int, int)> { (0, 0), (0, 1), (1, 2), (1, 3), (2, 4), (2, 5) }, Solution.GetLineCells(0, 0, 2, 5)));
+
+- id: P16
+  title: Hex grid distance (axial coordinates)
+  category: grid
+  case_type: difficult
+  description: |
+    A hex map uses axial coordinates (q, r). The six neighbors of (q, r) are
+    (q+1, r), (q-1, r), (q, r+1), (q, r-1), (q+1, r-1) and (q-1, r+1). Return the
+    minimum number of hex steps between (q1, r1) and (q2, r2).
+  signature: |
+    public static class Solution
+    {
+        public static int HexDistance(int q1, int r1, int q2, int r2);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int HexDistance(int q1, int r1, int q2, int r2)
+        {
+            int dq = q2 - q1, dr = r2 - r1;
+            return (Math.Abs(dq) + Math.Abs(dr) + Math.Abs(dq + dr)) / 2;
+        }
+    }
+  tests: |
+    T("same hex", () => Check.Eq(0, Solution.HexDistance(2, 3, 2, 3)));
+    T("q neighbor", () => Check.Eq(1, Solution.HexDistance(0, 0, 1, 0)));
+    T("diagonal neighbor", () => Check.Eq(1, Solution.HexDistance(0, 0, 1, -1)));
+    T("two steps", () => Check.Eq(2, Solution.HexDistance(0, 0, 2, -1)));
+    T("not a neighbor (1,1)", () => Check.Eq(2, Solution.HexDistance(0, 0, 1, 1)));
+    T("far", () => Check.Eq(6, Solution.HexDistance(0, 0, 3, 3)));
+    T("negative coords", () => Check.Eq(4, Solution.HexDistance(-2, 1, 2, -3)));
+
+- id: P17
+  title: World position to grid cell
+  category: grid
+  case_type: error_prone
+  description: |
+    Convert a world position to the grid cell that contains it. Cell (i, j) covers
+    world X in [i * cellSize, (i + 1) * cellSize) and the same for Y. Negative world
+    coordinates must map to negative cells (for example x = -0.5 with cellSize 1 is
+    cell -1, not 0). If `cellSize` is less than or equal to 0, throw an
+    ArgumentException.
+  signature: |
+    public static class Solution
+    {
+        public static (int x, int y) WorldToGrid(float worldX, float worldY, float cellSize);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static (int x, int y) WorldToGrid(float worldX, float worldY, float cellSize)
+        {
+            if (cellSize <= 0) throw new ArgumentException("cellSize must be positive", nameof(cellSize));
+            return ((int)MathF.Floor(worldX / cellSize), (int)MathF.Floor(worldY / cellSize));
+        }
+    }
+  tests: |
+    T("origin cell", () => Check.Eq((0, 0), Solution.WorldToGrid(5, 5, 10)));
+    T("positive", () => Check.Eq((1, 2), Solution.WorldToGrid(15, 25, 10)));
+    T("negative fraction floors", () => Check.Eq((-1, 3), Solution.WorldToGrid(-0.5f, 3, 1)));
+    T("negative boundary", () => Check.Eq((-1, -1), Solution.WorldToGrid(-10, -10, 10)));
+    T("upper boundary belongs to next cell", () => Check.Eq((1, 0), Solution.WorldToGrid(10, 0, 10)));
+    T("zero cell size throws", () => Check.Throws<ArgumentException>(() => Solution.WorldToGrid(1, 1, 0)));

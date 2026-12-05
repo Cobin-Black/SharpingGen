@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nFormat a duration in seconds for a timer. Fractional seconds are dropped\n(floored). Below one hour use \"mm:ss\" (two digits each, e.g. \"01:05\"). From one\nhour up use \"h:mm:ss\" where hours have no padding (e.g. \"1:00:00\",\n\"10:02:05\"). Negative values and NaN display as \"00:00\".\n\nUse this signature:\npublic static class Solution\n{\n    public static string FormatTime(double seconds);\n}\n"
+  }
+]

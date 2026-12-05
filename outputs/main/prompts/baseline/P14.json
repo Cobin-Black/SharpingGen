@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nRotate a 2D tile grid (grid[row, col]) 90 degrees clockwise and return it as a\nNEW array. A grid with R rows and C columns becomes a grid with C rows and R\ncolumns. The input array must not be modified.\n\nUse this signature:\npublic static class Solution\n{\n    public static int[,] RotateClockwise(int[,] grid);\n}\n"
+  }
+]

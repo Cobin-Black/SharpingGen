@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nWrap `index` into the range [0, length) so it can be used to index a circular\nlist (for example cycling through weapons). Negative indexes wrap from the end\n(-1 becomes length - 1). If `length` is less than or equal to 0, throw an\nArgumentOutOfRangeException.\n\nUse this signature:\npublic static class Solution\n{\n    public static int WrapIndex(int index, int length);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nThe map is a 2D array where 1 = land and 0 = water (grid[row, col]). Count the\nnumber of islands: groups of land tiles connected horizontally or vertically\n(diagonals do NOT connect). An empty or null grid has 0 islands.\n\nUse this signature:\npublic static class Solution\n{\n    public static int CountIslands(int[,] grid);\n}\n"
+  }
+]

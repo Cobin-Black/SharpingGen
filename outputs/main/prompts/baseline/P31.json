@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nWrite a chat filter that censors banned words in a message by replacing them\nwith asterisks.\n\nUse this signature:\npublic static class Solution\n{\n    public static string Censor(string message, List<string> bannedWords);\n}\n"
+  }
+]

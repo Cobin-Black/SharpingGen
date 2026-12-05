@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nSnap `value` to the nearest multiple of `cellSize` (for snapping objects in a\nlevel editor). Exact halfway values round away from zero. If `cellSize` is less\nthan or equal to 0, throw an ArgumentException.\n\nUse this signature:\npublic static class Solution\n{\n    public static float SnapToGrid(float value, float cellSize);\n}\n"
+  }
+]

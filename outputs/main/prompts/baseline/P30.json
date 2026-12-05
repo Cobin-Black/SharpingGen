@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nWord-wrap dialogue text into lines of at most `maxWidth` characters.\n- Words are separated by any whitespace; output lines join words with single\n  spaces and have no leading or trailing spaces.\n- Fill lines greedily: put as many words on a line as fit.\n- A word longer than `maxWidth` starts on a new line (if the current line is not\n  empty) and is cut into pieces of `maxWidth` characters; its last piece may be\n  followed by more words on the same line if they fit.\n- Null, empty or whitespace-only text returns an empty list.\n- `maxWidth` < 1 throws ArgumentOutOfRangeException.\n\nUse this signature:\npublic static class Solution\n{\n    public static List<string> WrapText(string text, int maxWidth);\n}\n"
+  }
+]

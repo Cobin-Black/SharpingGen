@@ -1,0 +1,326 @@
+# Inventory / economy / loot problems.
+
+- id: P18
+  title: Inventory class
+  category: economy
+  case_type: typical
+  description: |
+    Implement an `Inventory` class that tracks item counts by item id (ids are
+    case-sensitive strings).
+    - Add(itemId, amount): adds `amount` of the item.
+    - Remove(itemId, amount): removes `amount` and returns true. If there are not
+      enough of the item, return false and change nothing. When an item's count
+      reaches 0 it no longer counts as a distinct item.
+    - GetCount(itemId): current count (0 for unknown items).
+    - TotalItems: sum of all counts. DistinctItems: number of item ids with count > 0.
+    Add and Remove throw ArgumentOutOfRangeException when `amount` <= 0.
+  signature: |
+    public class Inventory
+    {
+        public void Add(string itemId, int amount);
+        public bool Remove(string itemId, int amount);
+        public int GetCount(string itemId);
+        public int TotalItems { get; }
+        public int DistinctItems { get; }
+    }
+  reference: |
+    public class Inventory
+    {
+        private readonly Dictionary<string, int> _items = new Dictionary<string, int>();
+
+        public void Add(string itemId, int amount)
+        {
+            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            _items[itemId] = GetCount(itemId) + amount;
+        }
+
+        public bool Remove(string itemId, int amount)
+        {
+            if (amount <= 0) throw new ArgumentOutOfRangeException(nameof(amount));
+            int have = GetCount(itemId);
+            if (have < amount) return false;
+            if (have == amount) _items.Remove(itemId); else _items[itemId] = have - amount;
+            return true;
+        }
+
+        public int GetCount(string itemId) => _items.TryGetValue(itemId, out var n) ? n : 0;
+        public int TotalItems => _items.Values.Sum();
+        public int DistinctItems => _items.Count;
+    }
+  tests: |
+    T("add and count", () => { var inv = new Inventory(); inv.Add("potion", 3); Check.Eq(3, inv.GetCount("potion")); });
+    T("add accumulates", () => { var inv = new Inventory(); inv.Add("arrow", 10); inv.Add("arrow", 5); Check.Eq(15, inv.GetCount("arrow")); });
+    T("remove success", () => { var inv = new Inventory(); inv.Add("gem", 5); Check.True(inv.Remove("gem", 2)); Check.Eq(3, inv.GetCount("gem")); });
+    T("remove insufficient changes nothing", () => { var inv = new Inventory(); inv.Add("gem", 1); Check.True(!inv.Remove("gem", 2)); Check.Eq(1, inv.GetCount("gem")); });
+    T("remove to zero drops distinct", () => { var inv = new Inventory(); inv.Add("a", 2); inv.Add("b", 1); inv.Remove("a", 2); Check.Eq(1, inv.DistinctItems); });
+    T("totals", () => { var inv = new Inventory(); inv.Add("a", 2); inv.Add("b", 3); Check.Eq(5, inv.TotalItems); Check.Eq(2, inv.DistinctItems); });
+    T("unknown item is zero", () => Check.Eq(0, new Inventory().GetCount("nothing")));
+    T("add zero throws", () => Check.Throws<ArgumentOutOfRangeException>(() => new Inventory().Add("a", 0)));
+    T("remove negative throws", () => Check.Throws<ArgumentOutOfRangeException>(() => new Inventory().Remove("a", -1)));
+
+- id: P19
+  title: Split items into stacks
+  category: economy
+  case_type: typical
+  description: |
+    Split `totalCount` items into inventory stacks of at most `maxStackSize`.
+    Return the stack sizes as a list with all full stacks first and the remainder
+    (if any) last. 0 items returns an empty list. Throw ArgumentOutOfRangeException
+    if `totalCount` is negative or `maxStackSize` is less than 1.
+  signature: |
+    public static class Solution
+    {
+        public static List<int> SplitIntoStacks(int totalCount, int maxStackSize);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static List<int> SplitIntoStacks(int totalCount, int maxStackSize)
+        {
+            if (totalCount < 0) throw new ArgumentOutOfRangeException(nameof(totalCount));
+            if (maxStackSize < 1) throw new ArgumentOutOfRangeException(nameof(maxStackSize));
+            var stacks = new List<int>();
+            for (int i = 0; i < totalCount / maxStackSize; i++) stacks.Add(maxStackSize);
+            if (totalCount % maxStackSize != 0) stacks.Add(totalCount % maxStackSize);
+            return stacks;
+        }
+    }
+  tests: |
+    T("with remainder", () => Check.Seq(new[] { 10, 10, 5 }, Solution.SplitIntoStacks(25, 10)));
+    T("exact multiple", () => Check.Seq(new[] { 10, 10 }, Solution.SplitIntoStacks(20, 10)));
+    T("less than one stack", () => Check.Seq(new[] { 3 }, Solution.SplitIntoStacks(3, 64)));
+    T("zero items", () => Check.Eq(0, Solution.SplitIntoStacks(0, 10).Count));
+    T("negative count throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.SplitIntoStacks(-1, 10)));
+    T("zero stack size throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.SplitIntoStacks(5, 0)));
+
+- id: P20
+  title: Apply a shop discount
+  category: economy
+  case_type: typical
+  description: |
+    Apply a percentage discount to a shop price. `percent` is clamped to [0, 100]
+    first. Return the discounted price rounded to 2 decimal places, with exact
+    halves rounded away from zero (0.025 -> 0.03).
+  signature: |
+    public static class Solution
+    {
+        public static decimal ApplyDiscount(decimal price, int percent);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static decimal ApplyDiscount(decimal price, int percent)
+        {
+            percent = Math.Clamp(percent, 0, 100);
+            return Math.Round(price * (100 - percent) / 100m, 2, MidpointRounding.AwayFromZero);
+        }
+    }
+  tests: |
+    T("25 percent", () => Check.Eq(75m, Solution.ApplyDiscount(100m, 25)));
+    T("rounds to cents", () => Check.Eq(17.99m, Solution.ApplyDiscount(19.99m, 10)));
+    T("midpoint away from zero", () => Check.Eq(0.03m, Solution.ApplyDiscount(0.05m, 50)));
+    T("over 100 percent clamps", () => Check.Eq(0m, Solution.ApplyDiscount(10m, 150)));
+    T("negative percent clamps", () => Check.Eq(10m, Solution.ApplyDiscount(10m, -20)));
+    T("no discount", () => Check.Eq(9.99m, Solution.ApplyDiscount(9.99m, 0)));
+
+- id: P21
+  title: Can the player afford a multi-currency cost
+  category: economy
+  case_type: typical
+  description: |
+    The player's `wallet` maps currency names to amounts. `cost` maps currency
+    names to required amounts. Return true if the wallet has at least the required
+    amount of every currency in `cost`. Currencies missing from the wallet count as
+    0. A null wallet counts as empty. A null or empty cost is always affordable.
+  signature: |
+    public static class Solution
+    {
+        public static bool CanAfford(Dictionary<string, int> wallet, Dictionary<string, int> cost);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static bool CanAfford(Dictionary<string, int> wallet, Dictionary<string, int> cost)
+        {
+            if (cost == null) return true;
+            foreach (var kv in cost)
+            {
+                int have = wallet != null && wallet.TryGetValue(kv.Key, out var h) ? h : 0;
+                if (have < kv.Value) return false;
+            }
+            return true;
+        }
+    }
+  tests: |
+    T("enough", () => Check.True(Solution.CanAfford(new Dictionary<string, int> { ["gold"] = 100, ["gems"] = 5 }, new Dictionary<string, int> { ["gold"] = 50, ["gems"] = 5 })));
+    T("not enough of one", () => Check.True(!Solution.CanAfford(new Dictionary<string, int> { ["gold"] = 100, ["gems"] = 1 }, new Dictionary<string, int> { ["gold"] = 50, ["gems"] = 2 })));
+    T("missing currency", () => Check.True(!Solution.CanAfford(new Dictionary<string, int> { ["gold"] = 100 }, new Dictionary<string, int> { ["tokens"] = 1 })));
+    T("empty cost", () => Check.True(Solution.CanAfford(new Dictionary<string, int>(), new Dictionary<string, int>())));
+    T("null cost", () => Check.True(Solution.CanAfford(new Dictionary<string, int>(), null)));
+    T("null wallet", () => Check.True(!Solution.CanAfford(null, new Dictionary<string, int> { ["gold"] = 1 })));
+
+- id: P22
+  title: How many times can a recipe be crafted
+  category: economy
+  case_type: typical
+  description: |
+    `inventory` maps item names to counts and `recipe` maps ingredient names to the
+    (always positive) amount needed for ONE craft. Return the maximum number of
+    times the recipe can be crafted with the inventory. Missing ingredients count as
+    0. Extra inventory items are ignored. An empty recipe throws an ArgumentException.
+  signature: |
+    public static class Solution
+    {
+        public static int MaxCraftable(Dictionary<string, int> inventory, Dictionary<string, int> recipe);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int MaxCraftable(Dictionary<string, int> inventory, Dictionary<string, int> recipe)
+        {
+            if (recipe == null || recipe.Count == 0) throw new ArgumentException("empty recipe", nameof(recipe));
+            int best = int.MaxValue;
+            foreach (var kv in recipe)
+            {
+                int have = inventory != null && inventory.TryGetValue(kv.Key, out var h) ? h : 0;
+                best = Math.Min(best, have / kv.Value);
+            }
+            return best;
+        }
+    }
+  tests: |
+    T("limited by stone", () => Check.Eq(4, Solution.MaxCraftable(new Dictionary<string, int> { ["wood"] = 10, ["stone"] = 4 }, new Dictionary<string, int> { ["wood"] = 2, ["stone"] = 1 })));
+    T("limited by wood", () => Check.Eq(3, Solution.MaxCraftable(new Dictionary<string, int> { ["wood"] = 7, ["stone"] = 40 }, new Dictionary<string, int> { ["wood"] = 2, ["stone"] = 1 })));
+    T("missing ingredient", () => Check.Eq(0, Solution.MaxCraftable(new Dictionary<string, int> { ["wood"] = 10 }, new Dictionary<string, int> { ["wood"] = 1, ["iron"] = 1 })));
+    T("exactly one", () => Check.Eq(1, Solution.MaxCraftable(new Dictionary<string, int> { ["gem"] = 3 }, new Dictionary<string, int> { ["gem"] = 3 })));
+    T("extra items ignored", () => Check.Eq(5, Solution.MaxCraftable(new Dictionary<string, int> { ["gem"] = 5, ["junk"] = 0 }, new Dictionary<string, int> { ["gem"] = 1 })));
+    T("empty recipe throws", () => Check.Throws<ArgumentException>(() => Solution.MaxCraftable(new Dictionary<string, int>(), new Dictionary<string, int>())));
+
+- id: P23
+  title: Weighted loot table pick
+  category: economy
+  case_type: difficult
+  description: |
+    Pick an item from a weighted loot table using a pre-generated random number
+    `roll` in [0, 1). Let total = sum of all positive weights. Walk the table in
+    order keeping a running sum of positive weights; return the first item whose
+    running sum is greater than roll * total. Entries with weight <= 0 can never be
+    picked. Throw InvalidOperationException if the table is null, empty or has a
+    total weight of 0. Throw ArgumentOutOfRangeException if roll is outside [0, 1).
+  signature: |
+    public static class Solution
+    {
+        public static string PickLoot(List<(string item, int weight)> table, double roll);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static string PickLoot(List<(string item, int weight)> table, double roll)
+        {
+            if (roll < 0 || roll >= 1) throw new ArgumentOutOfRangeException(nameof(roll));
+            if (table == null) throw new InvalidOperationException("no table");
+            long total = 0;
+            foreach (var e in table) if (e.weight > 0) total += e.weight;
+            if (total == 0) throw new InvalidOperationException("empty table");
+            double target = roll * total;
+            long cum = 0;
+            foreach (var e in table)
+            {
+                if (e.weight <= 0) continue;
+                cum += e.weight;
+                if (target < cum) return e.item;
+            }
+            return table.Last(e => e.weight > 0).item;
+        }
+    }
+  tests: |
+    T("roll 0 gives first", () => Check.Eq("common", Solution.PickLoot(new List<(string, int)> { ("common", 70), ("rare", 25), ("epic", 5) }, 0.0)));
+    T("common range", () => Check.Eq("common", Solution.PickLoot(new List<(string, int)> { ("common", 70), ("rare", 25), ("epic", 5) }, 0.69)));
+    T("rare range", () => Check.Eq("rare", Solution.PickLoot(new List<(string, int)> { ("common", 70), ("rare", 25), ("epic", 5) }, 0.71)));
+    T("epic range", () => Check.Eq("epic", Solution.PickLoot(new List<(string, int)> { ("common", 70), ("rare", 25), ("epic", 5) }, 0.999)));
+    T("zero weight skipped", () => Check.Eq("b", Solution.PickLoot(new List<(string, int)> { ("a", 0), ("b", 1) }, 0.0)));
+    T("empty table throws", () => Check.Throws<InvalidOperationException>(() => Solution.PickLoot(new List<(string, int)>(), 0.5)));
+    T("roll of 1 throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.PickLoot(new List<(string, int)> { ("a", 1) }, 1.0)));
+
+- id: P24
+  title: Format a gold amount for the HUD
+  category: economy
+  case_type: difficult
+  description: |
+    Format a gold amount for display:
+    - absolute value below 1,000: the plain number ("999", "0").
+    - below 1,000,000: thousands with suffix "k"; below 1,000,000,000: millions with
+      "M"; otherwise billions with "B" (no larger suffixes, so 5,000,000,000,000 is
+      "5000B").
+    - Show one decimal digit, TRUNCATED (not rounded): 1,999 -> "1.9k". Drop ".0":
+      1,000 -> "1k".
+    - Negative amounts get a leading "-": -1,500 -> "-1.5k".
+  signature: |
+    public static class Solution
+    {
+        public static string FormatGold(long amount);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static string FormatGold(long amount)
+        {
+            if (amount < 0) return "-" + FormatGold(-amount);
+            if (amount < 1000) return amount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            long unit; string suffix;
+            if (amount < 1_000_000) { unit = 1000; suffix = "k"; }
+            else if (amount < 1_000_000_000) { unit = 1_000_000; suffix = "M"; }
+            else { unit = 1_000_000_000; suffix = "B"; }
+            long tenths = amount / (unit / 10);
+            long whole = tenths / 10, frac = tenths % 10;
+            return frac == 0 ? whole + suffix : whole + "." + frac + suffix;
+        }
+    }
+  tests: |
+    T("plain", () => Check.Eq("999", Solution.FormatGold(999)));
+    T("zero", () => Check.Eq("0", Solution.FormatGold(0)));
+    T("exact thousand", () => Check.Eq("1k", Solution.FormatGold(1000)));
+    T("one decimal", () => Check.Eq("1.5k", Solution.FormatGold(1500)));
+    T("truncates not rounds", () => Check.Eq("999.9k", Solution.FormatGold(999_999)));
+    T("millions", () => Check.Eq("2.3M", Solution.FormatGold(2_340_000)));
+    T("billions", () => Check.Eq("7B", Solution.FormatGold(7_000_000_000)));
+    T("negative", () => Check.Eq("-1.5k", Solution.FormatGold(-1500)));
+
+- id: P25
+  title: Leaderboard insert position
+  category: economy
+  case_type: error_prone
+  description: |
+    `scoresDescending` is a leaderboard sorted from highest to lowest score. Return
+    the index where `newScore` should be inserted to keep it sorted. If there are
+    equal scores already on the board, the new score goes AFTER them (older scores
+    keep their rank). A null or empty board returns 0.
+  signature: |
+    public static class Solution
+    {
+        public static int FindInsertIndex(int[] scoresDescending, int newScore);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int FindInsertIndex(int[] scoresDescending, int newScore)
+        {
+            if (scoresDescending == null) return 0;
+            int lo = 0, hi = scoresDescending.Length;
+            while (lo < hi)
+            {
+                int mid = lo + (hi - lo) / 2;
+                if (scoresDescending[mid] >= newScore) lo = mid + 1; else hi = mid;
+            }
+            return lo;
+        }
+    }
+  tests: |
+    T("middle", () => Check.Eq(1, Solution.FindInsertIndex(new[] { 100, 80, 60 }, 90)));
+    T("tie goes after", () => Check.Eq(1, Solution.FindInsertIndex(new[] { 100, 80, 60 }, 100)));
+    T("last place", () => Check.Eq(3, Solution.FindInsertIndex(new[] { 100, 80, 60 }, 50)));
+    T("new best", () => Check.Eq(0, Solution.FindInsertIndex(new[] { 100, 80, 60 }, 200)));
+    T("empty board", () => Check.Eq(0, Solution.FindInsertIndex(new int[0], 5)));
+    T("null board", () => Check.Eq(0, Solution.FindInsertIndex(null, 5)));
+    T("all equal", () => Check.Eq(3, Solution.FindInsertIndex(new[] { 5, 5, 5 }, 5)));
+    T("ties in middle", () => Check.Eq(3, Solution.FindInsertIndex(new[] { 10, 5, 5, 1 }, 5)));

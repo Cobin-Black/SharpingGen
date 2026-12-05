@@ -1,0 +1,83 @@
+# Few-shot examples used ONLY by the improved prompt.
+# They are NOT part of the 50-problem test set and do not overlap with it.
+# Each shows the expected style: argument validation, edge cases, one code block.
+
+- description: |
+    Count how many enemy positions are within `radius` of the point (cx, cy).
+    A position exactly on the radius counts. A null list returns 0. A negative
+    radius throws an ArgumentOutOfRangeException.
+  signature: |
+    public static class Solution
+    {
+        public static int CountInRange(List<(float x, float y)> positions, float cx, float cy, float radius);
+    }
+  answer: |
+    ```csharp
+    using System;
+    using System.Collections.Generic;
+
+    public static class Solution
+    {
+        public static int CountInRange(List<(float x, float y)> positions, float cx, float cy, float radius)
+        {
+            if (radius < 0) throw new ArgumentOutOfRangeException(nameof(radius));
+            if (positions == null) return 0;
+
+            float radiusSq = radius * radius;   // compare squared distances: no Math.Sqrt needed
+            int count = 0;
+            foreach (var (x, y) in positions)
+            {
+                float dx = x - cx, dy = y - cy;
+                if (dx * dx + dy * dy <= radiusSq) count++;   // inclusive boundary
+            }
+            return count;
+        }
+    }
+    ```
+
+- description: |
+    Implement a stack of named stat multipliers (buffs/debuffs). Add(id, multiplier)
+    adds or replaces the multiplier with that id. Remove(id) removes it and returns
+    true, or returns false if it does not exist. Apply(baseValue) returns baseValue
+    multiplied by every active multiplier. A null or empty id throws an
+    ArgumentException. A negative multiplier throws an ArgumentOutOfRangeException.
+  signature: |
+    public class StatModifierStack
+    {
+        public int Count { get; }
+        public void Add(string id, float multiplier);
+        public bool Remove(string id);
+        public float Apply(float baseValue);
+    }
+  answer: |
+    ```csharp
+    using System;
+    using System.Collections.Generic;
+
+    public class StatModifierStack
+    {
+        private readonly Dictionary<string, float> _modifiers = new Dictionary<string, float>();
+
+        public int Count => _modifiers.Count;
+
+        public void Add(string id, float multiplier)
+        {
+            if (string.IsNullOrEmpty(id)) throw new ArgumentException("id must not be null or empty", nameof(id));
+            if (multiplier < 0) throw new ArgumentOutOfRangeException(nameof(multiplier));
+            _modifiers[id] = multiplier;   // add or replace
+        }
+
+        public bool Remove(string id)
+        {
+            if (string.IsNullOrEmpty(id)) throw new ArgumentException("id must not be null or empty", nameof(id));
+            return _modifiers.Remove(id);
+        }
+
+        public float Apply(float baseValue)
+        {
+            float result = baseValue;
+            foreach (var m in _modifiers.Values) result *= m;
+            return result;
+        }
+    }
+    ```

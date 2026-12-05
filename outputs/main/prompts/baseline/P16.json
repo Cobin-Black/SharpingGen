@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nA hex map uses axial coordinates (q, r). The six neighbors of (q, r) are\n(q+1, r), (q-1, r), (q, r+1), (q, r-1), (q+1, r-1) and (q-1, r+1). Return the\nminimum number of hex steps between (q1, r1) and (q2, r2).\n\nUse this signature:\npublic static class Solution\n{\n    public static int HexDistance(int q1, int r1, int q2, int r2);\n}\n"
+  }
+]

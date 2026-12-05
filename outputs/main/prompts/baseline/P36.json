@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement a generic object pool to avoid allocating bullets/particles every\nframe. Get() returns an inactive pooled object if one exists (the most recently\nreleased one first), otherwise creates a new one with `new T()`. Release(item)\nreturns an object to the pool. CountInactive is the number of objects waiting\nin the pool and CountAll is the total number of objects the pool has created.\nRelease(null) throws ArgumentNullException. Releasing an object that is already\ninactive in the pool throws InvalidOperationException.\n\nUse this signature:\npublic class ObjectPool<T> where T : class, new()\n{\n    public int CountInactive { get; }\n    public int CountAll { get; }\n    public T Get();\n    public void Release(T item);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nReturn the damage multiplier when an `attacker` element hits a `defender`\nelement. Elements are \"fire\", \"water\", \"grass\" and \"normal\" (case-insensitive).\nFire beats grass, grass beats water, water beats fire: the winner deals 2.0 and\nthe loser deals 0.5 in the reverse matchup. Every other matchup (same element,\nor anything involving \"normal\") is 1.0. An unknown or null element throws an\nArgumentException.\n\nUse this signature:\npublic static class Solution\n{\n    public static double ElementMultiplier(string attacker, string defender);\n}\n"
+  }
+]

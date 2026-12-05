@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nParse a simple save file into a dictionary. Lines are separated by \"\\n\" or\n\"\\r\\n\". Each data line has the form key=value: split at the FIRST '=' (values may\ncontain '='), and trim whitespace around the key and value. Ignore blank lines,\nlines whose first non-space character is '#', lines without '=', and lines with\nan empty key. If a key appears more than once, the last value wins. A null input\nreturns an empty dictionary.\n\nUse this signature:\npublic static class Solution\n{\n    public static Dictionary<string, string> ParseSaveData(string text);\n}\n"
+  }
+]

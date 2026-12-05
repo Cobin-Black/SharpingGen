@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nThe player's `wallet` maps currency names to amounts. `cost` maps currency\nnames to required amounts. Return true if the wallet has at least the required\namount of every currency in `cost`. Currencies missing from the wallet count as\n0. A null wallet counts as empty. A null or empty cost is always affordable.\n\nUse this signature:\npublic static class Solution\n{\n    public static bool CanAfford(Dictionary<string, int> wallet, Dictionary<string, int> cost);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nGiven two angles in degrees, return the shortest signed rotation that turns\n`current` into `target`. The result must be in the range (-180, 180]: positive\nmeans rotate counter-clockwise (increasing angle). Inputs may be any value,\nincluding negatives and values larger than 360. Exactly opposite angles return 180.\n\nUse this signature:\npublic static class Solution\n{\n    public static float DeltaAngle(float current, float target);\n}\n"
+  }
+]

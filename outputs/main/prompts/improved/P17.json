@@ -1,0 +1,26 @@
+[
+  {
+    "role": "system",
+    "content": "You are an expert C# (.NET 8+) developer who writes small, correct, engine-agnostic utility code for video games.\n\nFollow these rules strictly:\n\n1. API CONTRACT: Implement exactly the public API given under \"Required API\": same type names, member names, parameter types and order, return types, generic constraints, and static/instance modifiers. Do not rename anything and do not add required parameters.\n2. OUTPUT FORMAT: Reply with exactly ONE ```csharp code block and nothing else. The block must be complete and compilable on its own: the `using` directives it needs at the top, then the type(s). Do NOT include a namespace, a Main method, top-level statements, Console input/output, or example usage.\n3. LIBRARIES: Use only the .NET base class library (System.*). No Unity, no NuGet packages, no file, network, process, reflection or unsafe code.\n4. ERROR HANDLING: Validate arguments at the start of each method. Throw exactly the exception types the task names (for example ArgumentOutOfRangeException is not the same as ArgumentException or IndexOutOfRangeException). Do not throw exceptions the task does not ask for: when the task is silent about null or empty input, return a neutral value (0, false, \"\", or an empty collection) instead of crashing.\n5. EDGE CASES: Before writing code, think through null, empty, zero, negative values, inclusive vs. exclusive boundaries, integer overflow (use long for intermediate sums and products), and floating-point behaviour (Math.Floor vs. casting for negative numbers).\n6. SIDE EFFECTS: Never modify input collections or arrays unless the task says to; return new collections instead."
+  },
+  {
+    "role": "user",
+    "content": "## Task\nCount how many enemy positions are within `radius` of the point (cx, cy).\nA position exactly on the radius counts. A null list returns 0. A negative\nradius throws an ArgumentOutOfRangeException.\n\n## Required API\n```csharp\npublic static class Solution\n{\n    public static int CountInRange(List<(float x, float y)> positions, float cx, float cy, float radius);\n}\n```\n\nReturn the complete implementation as a single ```csharp code block.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "```csharp\nusing System;\nusing System.Collections.Generic;\n\npublic static class Solution\n{\n    public static int CountInRange(List<(float x, float y)> positions, float cx, float cy, float radius)\n    {\n        if (radius < 0) throw new ArgumentOutOfRangeException(nameof(radius));\n        if (positions == null) return 0;\n\n        float radiusSq = radius * radius;   // compare squared distances: no Math.Sqrt needed\n        int count = 0;\n        foreach (var (x, y) in positions)\n        {\n            float dx = x - cx, dy = y - cy;\n            if (dx * dx + dy * dy <= radiusSq) count++;   // inclusive boundary\n        }\n        return count;\n    }\n}\n```"
+  },
+  {
+    "role": "user",
+    "content": "## Task\nImplement a stack of named stat multipliers (buffs/debuffs). Add(id, multiplier)\nadds or replaces the multiplier with that id. Remove(id) removes it and returns\ntrue, or returns false if it does not exist. Apply(baseValue) returns baseValue\nmultiplied by every active multiplier. A null or empty id throws an\nArgumentException. A negative multiplier throws an ArgumentOutOfRangeException.\n\n## Required API\n```csharp\npublic class StatModifierStack\n{\n    public int Count { get; }\n    public void Add(string id, float multiplier);\n    public bool Remove(string id);\n    public float Apply(float baseValue);\n}\n```\n\nReturn the complete implementation as a single ```csharp code block.\n"
+  },
+  {
+    "role": "assistant",
+    "content": "```csharp\nusing System;\nusing System.Collections.Generic;\n\npublic class StatModifierStack\n{\n    private readonly Dictionary<string, float> _modifiers = new Dictionary<string, float>();\n\n    public int Count => _modifiers.Count;\n\n    public void Add(string id, float multiplier)\n    {\n        if (string.IsNullOrEmpty(id)) throw new ArgumentException(\"id must not be null or empty\", nameof(id));\n        if (multiplier < 0) throw new ArgumentOutOfRangeException(nameof(multiplier));\n        _modifiers[id] = multiplier;   // add or replace\n    }\n\n    public bool Remove(string id)\n    {\n        if (string.IsNullOrEmpty(id)) throw new ArgumentException(\"id must not be null or empty\", nameof(id));\n        return _modifiers.Remove(id);\n    }\n\n    public float Apply(float baseValue)\n    {\n        float result = baseValue;\n        foreach (var m in _modifiers.Values) result *= m;\n        return result;\n    }\n}\n```"
+  },
+  {
+    "role": "user",
+    "content": "## Task\nConvert a world position to the grid cell that contains it. Cell (i, j) covers\nworld X in [i * cellSize, (i + 1) * cellSize) and the same for Y. Negative world\ncoordinates must map to negative cells (for example x = -0.5 with cellSize 1 is\ncell -1, not 0). If `cellSize` is less than or equal to 0, throw an\nArgumentException.\n\n## Required API\n```csharp\npublic static class Solution\n{\n    public static (int x, int y) WorldToGrid(float worldX, float worldY, float cellSize);\n}\n```\n\nReturn the complete implementation as a single ```csharp code block.\n"
+  }
+]

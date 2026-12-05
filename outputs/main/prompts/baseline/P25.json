@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\n`scoresDescending` is a leaderboard sorted from highest to lowest score. Return\nthe index where `newScore` should be inserted to keep it sorted. If there are\nequal scores already on the board, the new score goes AFTER them (older scores\nkeep their rank). A null or empty board returns 0.\n\nUse this signature:\npublic static class Solution\n{\n    public static int FindInsertIndex(int[] scoresDescending, int newScore);\n}\n"
+  }
+]

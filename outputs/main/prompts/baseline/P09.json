@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nReturn true if a circle (center `cx`,`cy`, radius `radius`) overlaps an\naxis-aligned rectangle whose minimum corner is (`rx`,`ry`) with width `rw` and\nheight `rh`. Touching exactly at the edge counts as overlapping. Used for\nexplosion hit detection.\n\nUse this signature:\npublic static class Solution\n{\n    public static bool CircleRectOverlap(float cx, float cy, float radius, float rx, float ry, float rw, float rh);\n}\n"
+  }
+]

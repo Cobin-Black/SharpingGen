@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement an `Inventory` class that tracks item counts by item id (ids are\ncase-sensitive strings).\n- Add(itemId, amount): adds `amount` of the item.\n- Remove(itemId, amount): removes `amount` and returns true. If there are not\n  enough of the item, return false and change nothing. When an item's count\n  reaches 0 it no longer counts as a distinct item.\n- GetCount(itemId): current count (0 for unknown items).\n- TotalItems: sum of all counts. DistinctItems: number of item ids with count > 0.\nAdd and Remove throw ArgumentOutOfRangeException when `amount` <= 0.\n\nUse this signature:\npublic class Inventory\n{\n    public void Add(string itemId, int amount);\n    public bool Remove(string itemId, int amount);\n    public int GetCount(string itemId);\n    public int TotalItems { get; }\n    public int DistinctItems { get; }\n}\n"
+  }
+]

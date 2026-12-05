@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement a least-recently-used cache for loaded assets. Put(key, value)\ninserts or updates; TryGet(key, out value) returns whether the key exists. Both a\nsuccessful TryGet and a Put count as \"using\" the key. When a Put would make\nCount exceed capacity, evict the least recently used key first. A failed TryGet\nsets value to default. A capacity < 1 throws ArgumentOutOfRangeException.\n\nUse this signature:\npublic class LruCache<TKey, TValue>\n{\n    public LruCache(int capacity);\n    public int Count { get; }\n    public void Put(TKey key, TValue value);\n    public bool TryGet(TKey key, out TValue value);\n}\n"
+  }
+]

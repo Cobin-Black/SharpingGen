@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nShuffle a deck of cards so that the same seed always produces the same order.\n\nUse this signature:\npublic static class Solution\n{\n    public static List<T> Shuffle<T>(List<T> deck, int seed);\n}\n"
+  }
+]

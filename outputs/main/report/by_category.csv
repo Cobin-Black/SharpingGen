@@ -1,0 +1,13 @@
+model_name,category,baseline,improved
+gemini-flash,datastructure,1.0,1.0
+gemini-flash,economy,1.0,1.0
+gemini-flash,gameplay,0.7777777777777778,0.8888888888888888
+gemini-flash,grid,1.0,1.0
+gemini-flash,math,1.0,0.9
+gemini-flash,text,1.0,0.875
+groq-qwen,datastructure,0.9583333333333334,0.9583333333333334
+groq-qwen,economy,1.0,0.8333333333333334
+groq-qwen,gameplay,0.9259259259259259,0.9629629629629629
+groq-qwen,grid,1.0,0.9523809523809523
+groq-qwen,math,0.9666666666666667,0.8666666666666667
+groq-qwen,text,0.75,0.75

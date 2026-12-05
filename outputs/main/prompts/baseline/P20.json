@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nApply a percentage discount to a shop price. `percent` is clamped to [0, 100]\nfirst. Return the discounted price rounded to 2 decimal places, with exact\nhalves rounded away from zero (0.025 -> 0.03).\n\nUse this signature:\npublic static class Solution\n{\n    public static decimal ApplyDiscount(decimal price, int percent);\n}\n"
+  }
+]

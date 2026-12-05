@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement a generic ring buffer with a fixed capacity (used for keeping the last\nN input frames or chat lines). Adding when full overwrites the OLDEST item.\nThe indexer uses 0 for the oldest stored item; an index < 0 or >= Count throws\nArgumentOutOfRangeException. ToArray returns the items from oldest to newest.\nA capacity < 1 throws ArgumentOutOfRangeException in the constructor.\n\nUse this signature:\npublic class RingBuffer<T>\n{\n    public RingBuffer(int capacity);\n    public int Capacity { get; }\n    public int Count { get; }\n    public void Add(T item);\n    public T this[int index] { get; }\n    public T[] ToArray();\n}\n"
+  }
+]

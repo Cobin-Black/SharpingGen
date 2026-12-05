@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nA character has `current` health and a maximum health `max`. Apply `delta`\n(negative = damage, positive = healing) and return the new health. The result\nmust never go below 0 or above `max`.\n\nUse this signature:\npublic static class Solution\n{\n    public static int ClampHealth(int current, int delta, int max);\n}\n"
+  }
+]

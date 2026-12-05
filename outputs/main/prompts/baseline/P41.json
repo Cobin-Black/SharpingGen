@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\n`prerequisites` maps each quest name to the list of quests that must be\ncompleted before it. Quests that only appear inside a prerequisite list are also\nquests (with no prerequisites). Return an order in which all quests can be\ncompleted, where every quest comes after all of its prerequisites. When several\nquests are available at the same time, pick them in alphabetical (ordinal)\norder. If there is a cycle, throw InvalidOperationException. A null or empty\ndictionary returns an empty list.\n\nUse this signature:\npublic static class Solution\n{\n    public static List<string> QuestOrder(Dictionary<string, List<string>> prerequisites);\n}\n"
+  }
+]

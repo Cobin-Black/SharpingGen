@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nSplit `totalCount` items into inventory stacks of at most `maxStackSize`.\nReturn the stack sizes as a list with all full stacks first and the remainder\n(if any) last. 0 items returns an empty list. Throw ArgumentOutOfRangeException\nif `totalCount` is negative or `maxStackSize` is less than 1.\n\nUse this signature:\npublic static class Solution\n{\n    public static List<int> SplitIntoStacks(int totalCount, int maxStackSize);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nReturn the 4-directional neighbors of tile (x, y) on a grid of size\nwidth x height, keeping only neighbors inside the grid (0 <= x < width,\n0 <= y < height). Return them in this order: up (x, y-1), right (x+1, y),\ndown (x, y+1), left (x-1, y).\n\nUse this signature:\npublic static class Solution\n{\n    public static List<(int x, int y)> GetNeighbors4(int x, int y, int width, int height);\n}\n"
+  }
+]

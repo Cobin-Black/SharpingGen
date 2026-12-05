@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nAdd `points` (which may be negative) to `score` and return the result. Instead of\noverflowing, the result must saturate: it stops at int.MaxValue or int.MinValue.\n\nUse this signature:\npublic static class Solution\n{\n    public static int AddScore(int score, int points);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nClean up a player-entered display name before showing it in the lobby.\n\nUse this signature:\npublic static class Solution\n{\n    public static string NormalizeName(string name);\n}\n"
+  }
+]

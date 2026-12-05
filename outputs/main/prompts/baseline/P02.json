@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nLinearly interpolate between `a` and `b` by `t`. `t` must be clamped to the\nrange [0, 1] first, so t = 0 returns `a`, t = 1 returns `b`, and values outside\nthe range never overshoot.\n\nUse this signature:\npublic static class Solution\n{\n    public static float Lerp(float a, float b, float t);\n}\n"
+  }
+]

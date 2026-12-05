@@ -1,0 +1,465 @@
+# Data-structure / engine-system problems (each is a small class).
+
+- id: P34
+  title: Min-heap of integers
+  category: datastructure
+  case_type: typical
+  description: |
+    Implement a min-heap of integers (useful for event scheduling or A*).
+    Push adds a value, Pop removes and returns the smallest value, Peek returns the
+    smallest without removing it, Count is the number of stored values. Duplicates
+    are allowed. Pop and Peek on an empty heap throw InvalidOperationException.
+  signature: |
+    public class MinHeap
+    {
+        public int Count { get; }
+        public void Push(int value);
+        public int Pop();
+        public int Peek();
+    }
+  reference: |
+    public class MinHeap
+    {
+        private readonly List<int> _a = new List<int>();
+        public int Count => _a.Count;
+
+        public void Push(int value)
+        {
+            _a.Add(value);
+            int i = _a.Count - 1;
+            while (i > 0)
+            {
+                int p = (i - 1) / 2;
+                if (_a[p] <= _a[i]) break;
+                (_a[p], _a[i]) = (_a[i], _a[p]);
+                i = p;
+            }
+        }
+
+        public int Peek()
+        {
+            if (_a.Count == 0) throw new InvalidOperationException("empty");
+            return _a[0];
+        }
+
+        public int Pop()
+        {
+            int top = Peek();
+            int last = _a[_a.Count - 1];
+            _a.RemoveAt(_a.Count - 1);
+            if (_a.Count > 0)
+            {
+                _a[0] = last;
+                int i = 0;
+                while (true)
+                {
+                    int l = 2 * i + 1, r = l + 1, s = i;
+                    if (l < _a.Count && _a[l] < _a[s]) s = l;
+                    if (r < _a.Count && _a[r] < _a[s]) s = r;
+                    if (s == i) break;
+                    (_a[s], _a[i]) = (_a[i], _a[s]);
+                    i = s;
+                }
+            }
+            return top;
+        }
+    }
+  tests: |
+    T("pops in order", () => { var h = new MinHeap(); foreach (var v in new[] { 5, 3, 8, 1, 4 }) h.Push(v); Check.Seq(new[] { 1, 3, 4, 5, 8 }, new[] { h.Pop(), h.Pop(), h.Pop(), h.Pop(), h.Pop() }); });
+    T("peek does not remove", () => { var h = new MinHeap(); h.Push(2); h.Push(1); Check.Eq(1, h.Peek()); Check.Eq(2, h.Count); });
+    T("duplicates", () => { var h = new MinHeap(); h.Push(2); h.Push(2); h.Push(1); Check.Seq(new[] { 1, 2, 2 }, new[] { h.Pop(), h.Pop(), h.Pop() }); });
+    T("count after pops", () => { var h = new MinHeap(); h.Push(1); h.Push(2); h.Pop(); Check.Eq(1, h.Count); });
+    T("pop empty throws", () => Check.Throws<InvalidOperationException>(() => new MinHeap().Pop()));
+    T("peek empty throws", () => Check.Throws<InvalidOperationException>(() => new MinHeap().Peek()));
+    T("1000 values sorted", () => { var h = new MinHeap(); var vals = Enumerable.Range(0, 1000).Select(i => (i * 7919) % 1000 - 500).ToList(); foreach (var v in vals) h.Push(v); var outp = new List<int>(); while (h.Count > 0) outp.Add(h.Pop()); Check.Seq(vals.OrderBy(x => x), outp); });
+
+- id: P35
+  title: Fixed-size ring buffer
+  category: datastructure
+  case_type: typical
+  description: |
+    Implement a generic ring buffer with a fixed capacity (used for keeping the last
+    N input frames or chat lines). Adding when full overwrites the OLDEST item.
+    The indexer uses 0 for the oldest stored item; an index < 0 or >= Count throws
+    ArgumentOutOfRangeException. ToArray returns the items from oldest to newest.
+    A capacity < 1 throws ArgumentOutOfRangeException in the constructor.
+  signature: |
+    public class RingBuffer<T>
+    {
+        public RingBuffer(int capacity);
+        public int Capacity { get; }
+        public int Count { get; }
+        public void Add(T item);
+        public T this[int index] { get; }
+        public T[] ToArray();
+    }
+  reference: |
+    public class RingBuffer<T>
+    {
+        private readonly T[] _items;
+        private int _start;
+        public int Capacity { get; }
+        public int Count { get; private set; }
+
+        public RingBuffer(int capacity)
+        {
+            if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
+            Capacity = capacity;
+            _items = new T[capacity];
+        }
+
+        public void Add(T item)
+        {
+            if (Count < Capacity) { _items[(_start + Count) % Capacity] = item; Count++; }
+            else { _items[_start] = item; _start = (_start + 1) % Capacity; }
+        }
+
+        public T this[int index]
+        {
+            get
+            {
+                if (index < 0 || index >= Count) throw new ArgumentOutOfRangeException(nameof(index));
+                return _items[(_start + index) % Capacity];
+            }
+        }
+
+        public T[] ToArray()
+        {
+            var r = new T[Count];
+            for (int i = 0; i < Count; i++) r[i] = this[i];
+            return r;
+        }
+    }
+  tests: |
+    T("under capacity", () => { var b = new RingBuffer<int>(3); b.Add(1); b.Add(2); Check.Seq(new[] { 1, 2 }, b.ToArray()); });
+    T("overwrites oldest", () => { var b = new RingBuffer<int>(3); foreach (var v in new[] { 1, 2, 3, 4, 5 }) b.Add(v); Check.Seq(new[] { 3, 4, 5 }, b.ToArray()); });
+    T("indexer oldest first", () => { var b = new RingBuffer<string>(2); b.Add("a"); b.Add("b"); b.Add("c"); Check.Eq("b", b[0]); Check.Eq("c", b[1]); });
+    T("count capped", () => { var b = new RingBuffer<int>(2); for (int i = 0; i < 10; i++) b.Add(i); Check.Eq(2, b.Count); Check.Eq(2, b.Capacity); });
+    T("index out of range throws", () => { var b = new RingBuffer<int>(3); b.Add(1); Check.Throws<ArgumentOutOfRangeException>(() => { var x = b[1]; }); });
+    T("bad capacity throws", () => Check.Throws<ArgumentOutOfRangeException>(() => new RingBuffer<int>(0)));
+
+- id: P36
+  title: Object pool
+  category: datastructure
+  case_type: difficult
+  description: |
+    Implement a generic object pool to avoid allocating bullets/particles every
+    frame. Get() returns an inactive pooled object if one exists (the most recently
+    released one first), otherwise creates a new one with `new T()`. Release(item)
+    returns an object to the pool. CountInactive is the number of objects waiting
+    in the pool and CountAll is the total number of objects the pool has created.
+    Release(null) throws ArgumentNullException. Releasing an object that is already
+    inactive in the pool throws InvalidOperationException.
+  signature: |
+    public class ObjectPool<T> where T : class, new()
+    {
+        public int CountInactive { get; }
+        public int CountAll { get; }
+        public T Get();
+        public void Release(T item);
+    }
+  reference: |
+    public class ObjectPool<T> where T : class, new()
+    {
+        private readonly Stack<T> _stack = new Stack<T>();
+        private readonly HashSet<T> _inPool = new HashSet<T>(ReferenceEqualityComparer.Instance as IEqualityComparer<T>);
+        public int CountInactive => _stack.Count;
+        public int CountAll { get; private set; }
+
+        public T Get()
+        {
+            if (_stack.Count > 0) { var item = _stack.Pop(); _inPool.Remove(item); return item; }
+            CountAll++;
+            return new T();
+        }
+
+        public void Release(T item)
+        {
+            if (item == null) throw new ArgumentNullException(nameof(item));
+            if (!_inPool.Add(item)) throw new InvalidOperationException("already released");
+            _stack.Push(item);
+        }
+    }
+  tests: |
+    T("creates when empty", () => { var p = new ObjectPool<List<int>>(); var a = p.Get(); Check.True(a != null); Check.Eq(1, p.CountAll); Check.Eq(0, p.CountInactive); });
+    T("release adds inactive", () => { var p = new ObjectPool<List<int>>(); var a = p.Get(); p.Release(a); Check.Eq(1, p.CountInactive); });
+    T("reuses instance", () => { var p = new ObjectPool<List<int>>(); var a = p.Get(); p.Release(a); Check.True(ReferenceEquals(a, p.Get())); Check.Eq(1, p.CountAll); });
+    T("LIFO reuse", () => { var p = new ObjectPool<List<int>>(); var a = p.Get(); var b = p.Get(); p.Release(a); p.Release(b); Check.True(ReferenceEquals(b, p.Get())); });
+    T("double release throws", () => { var p = new ObjectPool<List<int>>(); var a = p.Get(); p.Release(a); Check.Throws<InvalidOperationException>(() => p.Release(a)); });
+    T("release after re-get is fine", () => { var p = new ObjectPool<List<int>>(); var a = p.Get(); p.Release(a); var again = p.Get(); p.Release(again); Check.Eq(1, p.CountInactive); });
+    T("null release throws", () => Check.Throws<ArgumentNullException>(() => new ObjectPool<List<int>>().Release(null)));
+
+- id: P37
+  title: Ability cooldown timer
+  category: datastructure
+  case_type: typical
+  description: |
+    Implement a cooldown for an ability. The ability starts ready. TryUse(time)
+    returns true and starts the cooldown at `time` if the ability is ready, otherwise
+    returns false. The ability is ready again when currentTime >= lastUseTime +
+    duration. Remaining(time) returns the seconds left until ready (never negative).
+    A negative duration throws ArgumentOutOfRangeException in the constructor.
+  signature: |
+    public class Cooldown
+    {
+        public Cooldown(float duration);
+        public bool IsReady(float currentTime);
+        public bool TryUse(float currentTime);
+        public float Remaining(float currentTime);
+    }
+  reference: |
+    public class Cooldown
+    {
+        private readonly float _duration;
+        private float? _lastUse;
+
+        public Cooldown(float duration)
+        {
+            if (duration < 0) throw new ArgumentOutOfRangeException(nameof(duration));
+            _duration = duration;
+        }
+
+        public bool IsReady(float currentTime) => _lastUse == null || currentTime >= _lastUse.Value + _duration;
+
+        public bool TryUse(float currentTime)
+        {
+            if (!IsReady(currentTime)) return false;
+            _lastUse = currentTime;
+            return true;
+        }
+
+        public float Remaining(float currentTime) =>
+            _lastUse == null ? 0f : Math.Max(0f, _lastUse.Value + _duration - currentTime);
+    }
+  tests: |
+    T("starts ready", () => Check.True(new Cooldown(5).IsReady(0)));
+    T("use then blocked", () => { var c = new Cooldown(5); Check.True(c.TryUse(1)); Check.True(!c.TryUse(2)); });
+    T("ready exactly at boundary", () => { var c = new Cooldown(5); c.TryUse(1); Check.True(c.IsReady(6)); Check.True(c.TryUse(6)); });
+    T("remaining", () => { var c = new Cooldown(5); c.TryUse(10); Check.Near(3, c.Remaining(12)); });
+    T("remaining never negative", () => { var c = new Cooldown(5); c.TryUse(0); Check.Near(0, c.Remaining(100)); });
+    T("zero duration", () => { var c = new Cooldown(0); Check.True(c.TryUse(1)); Check.True(c.TryUse(1)); });
+    T("negative duration throws", () => Check.Throws<ArgumentOutOfRangeException>(() => new Cooldown(-1)));
+
+- id: P38
+  title: LRU asset cache
+  category: datastructure
+  case_type: difficult
+  description: |
+    Implement a least-recently-used cache for loaded assets. Put(key, value)
+    inserts or updates; TryGet(key, out value) returns whether the key exists. Both a
+    successful TryGet and a Put count as "using" the key. When a Put would make
+    Count exceed capacity, evict the least recently used key first. A failed TryGet
+    sets value to default. A capacity < 1 throws ArgumentOutOfRangeException.
+  signature: |
+    public class LruCache<TKey, TValue>
+    {
+        public LruCache(int capacity);
+        public int Count { get; }
+        public void Put(TKey key, TValue value);
+        public bool TryGet(TKey key, out TValue value);
+    }
+  reference: |
+    public class LruCache<TKey, TValue>
+    {
+        private readonly int _capacity;
+        private readonly Dictionary<TKey, LinkedListNode<(TKey key, TValue value)>> _map = new Dictionary<TKey, LinkedListNode<(TKey key, TValue value)>>();
+        private readonly LinkedList<(TKey key, TValue value)> _order = new LinkedList<(TKey key, TValue value)>();
+
+        public LruCache(int capacity)
+        {
+            if (capacity < 1) throw new ArgumentOutOfRangeException(nameof(capacity));
+            _capacity = capacity;
+        }
+
+        public int Count => _map.Count;
+
+        public void Put(TKey key, TValue value)
+        {
+            if (_map.TryGetValue(key, out var node)) { _order.Remove(node); _map.Remove(key); }
+            else if (_map.Count >= _capacity) { var lru = _order.Last; _order.RemoveLast(); _map.Remove(lru.Value.key); }
+            _map[key] = _order.AddFirst((key, value));
+        }
+
+        public bool TryGet(TKey key, out TValue value)
+        {
+            if (_map.TryGetValue(key, out var node))
+            {
+                _order.Remove(node); _order.AddFirst(node);
+                value = node.Value.value;
+                return true;
+            }
+            value = default;
+            return false;
+        }
+    }
+  tests: |
+    T("put and get", () => { var c = new LruCache<string, int>(2); c.Put("a", 1); Check.True(c.TryGet("a", out var v)); Check.Eq(1, v); });
+    T("evicts least recent", () => { var c = new LruCache<string, int>(2); c.Put("a", 1); c.Put("b", 2); c.Put("c", 3); Check.True(!c.TryGet("a", out _)); Check.True(c.TryGet("c", out _)); });
+    T("get refreshes", () => { var c = new LruCache<string, int>(2); c.Put("a", 1); c.Put("b", 2); c.TryGet("a", out _); c.Put("c", 3); Check.True(c.TryGet("a", out _)); Check.True(!c.TryGet("b", out _)); });
+    T("update refreshes and keeps count", () => { var c = new LruCache<string, int>(2); c.Put("a", 1); c.Put("b", 2); c.Put("a", 10); c.Put("c", 3); Check.Eq(2, c.Count); Check.True(c.TryGet("a", out var v)); Check.Eq(10, v); Check.True(!c.TryGet("b", out _)); });
+    T("miss gives default", () => { var c = new LruCache<string, int>(2); Check.True(!c.TryGet("x", out var v)); Check.Eq(0, v); });
+    T("capacity one", () => { var c = new LruCache<int, string>(1); c.Put(1, "a"); c.Put(2, "b"); Check.Eq(1, c.Count); Check.True(c.TryGet(2, out var v)); Check.Eq("b", v); });
+    T("bad capacity throws", () => Check.Throws<ArgumentOutOfRangeException>(() => new LruCache<int, int>(0)));
+
+- id: P39
+  title: Game event bus
+  category: datastructure
+  case_type: difficult
+  description: |
+    Implement a simple publish/subscribe event bus for game events.
+    - Subscribe(eventName, handler): handlers are called in subscription order; the
+      same handler subscribed twice is called twice.
+    - Unsubscribe(eventName, handler): removes one subscription of that handler and
+      returns true, or returns false if it was not subscribed.
+    - Publish(eventName, payload): calls every handler for that event with the
+      payload and returns how many handlers were called (0 for unknown events).
+    - Handlers may Subscribe/Unsubscribe while a Publish is running; such changes
+      only take effect from the NEXT Publish (no exceptions, no skipped handlers).
+    - A null eventName throws ArgumentNullException in Subscribe and Publish.
+  signature: |
+    public class EventBus
+    {
+        public void Subscribe(string eventName, Action<object> handler);
+        public bool Unsubscribe(string eventName, Action<object> handler);
+        public int Publish(string eventName, object payload);
+    }
+  reference: |
+    public class EventBus
+    {
+        private readonly Dictionary<string, List<Action<object>>> _handlers = new Dictionary<string, List<Action<object>>>();
+
+        public void Subscribe(string eventName, Action<object> handler)
+        {
+            if (eventName == null) throw new ArgumentNullException(nameof(eventName));
+            if (!_handlers.TryGetValue(eventName, out var list)) _handlers[eventName] = list = new List<Action<object>>();
+            list.Add(handler);
+        }
+
+        public bool Unsubscribe(string eventName, Action<object> handler)
+        {
+            if (eventName == null || !_handlers.TryGetValue(eventName, out var list)) return false;
+            return list.Remove(handler);
+        }
+
+        public int Publish(string eventName, object payload)
+        {
+            if (eventName == null) throw new ArgumentNullException(nameof(eventName));
+            if (!_handlers.TryGetValue(eventName, out var list)) return 0;
+            var snapshot = list.ToArray();
+            foreach (var h in snapshot) h(payload);
+            return snapshot.Length;
+        }
+    }
+  tests: |
+    T("delivers payload", () => { var bus = new EventBus(); object got = null; bus.Subscribe("hit", p => got = p); bus.Publish("hit", 42); Check.Eq((object)42, got); });
+    T("order and count", () => { var bus = new EventBus(); var log = new List<string>(); bus.Subscribe("e", p => log.Add("a")); bus.Subscribe("e", p => log.Add("b")); Check.Eq(2, bus.Publish("e", null)); Check.Seq(new[] { "a", "b" }, log); });
+    T("unknown event", () => Check.Eq(0, new EventBus().Publish("nothing", null)));
+    T("unsubscribe", () => { var bus = new EventBus(); int n = 0; Action<object> h = p => n++; bus.Subscribe("e", h); Check.True(bus.Unsubscribe("e", h)); bus.Publish("e", null); Check.Eq(0, n); Check.True(!bus.Unsubscribe("e", h)); });
+    T("unsubscribe during publish", () => { var bus = new EventBus(); int b = 0; Action<object> self = null; self = p => bus.Unsubscribe("e", self); bus.Subscribe("e", self); bus.Subscribe("e", p => b++); Check.Eq(2, bus.Publish("e", null)); Check.Eq(1, b); Check.Eq(1, bus.Publish("e", null)); });
+    T("subscribe during publish", () => { var bus = new EventBus(); int late = 0; bus.Subscribe("e", p => bus.Subscribe("e", q => late++)); Check.Eq(1, bus.Publish("e", null)); Check.Eq(0, late); });
+    T("null event throws", () => Check.Throws<ArgumentNullException>(() => new EventBus().Publish(null, null)));
+
+- id: P40
+  title: Undo / redo command history
+  category: datastructure
+  case_type: typical
+  description: |
+    Implement an undo/redo history for a level editor value. Value starts at 0.
+    Execute(delta) adds delta to Value and clears the redo history. Undo() reverts
+    the most recent executed (or redone) command and returns true, or returns false
+    if there is nothing to undo. Redo() re-applies the most recently undone command
+    and returns true, or returns false if there is nothing to redo.
+  signature: |
+    public class CommandHistory
+    {
+        public int Value { get; }
+        public void Execute(int delta);
+        public bool Undo();
+        public bool Redo();
+    }
+  reference: |
+    public class CommandHistory
+    {
+        private readonly Stack<int> _undo = new Stack<int>();
+        private readonly Stack<int> _redo = new Stack<int>();
+        public int Value { get; private set; }
+
+        public void Execute(int delta) { Value += delta; _undo.Push(delta); _redo.Clear(); }
+
+        public bool Undo()
+        {
+            if (_undo.Count == 0) return false;
+            int d = _undo.Pop(); Value -= d; _redo.Push(d); return true;
+        }
+
+        public bool Redo()
+        {
+            if (_redo.Count == 0) return false;
+            int d = _redo.Pop(); Value += d; _undo.Push(d); return true;
+        }
+    }
+  tests: |
+    T("execute", () => { var h = new CommandHistory(); h.Execute(5); h.Execute(3); Check.Eq(8, h.Value); });
+    T("undo", () => { var h = new CommandHistory(); h.Execute(5); h.Execute(3); Check.True(h.Undo()); Check.Eq(5, h.Value); });
+    T("redo", () => { var h = new CommandHistory(); h.Execute(5); h.Undo(); Check.True(h.Redo()); Check.Eq(5, h.Value); });
+    T("undo empty", () => Check.True(!new CommandHistory().Undo()));
+    T("redo empty", () => Check.True(!new CommandHistory().Redo()));
+    T("execute clears redo", () => { var h = new CommandHistory(); h.Execute(5); h.Undo(); h.Execute(1); Check.True(!h.Redo()); Check.Eq(1, h.Value); });
+    T("multiple undo then redo", () => { var h = new CommandHistory(); h.Execute(1); h.Execute(2); h.Execute(4); h.Undo(); h.Undo(); Check.Eq(1, h.Value); h.Redo(); Check.Eq(3, h.Value); });
+
+- id: P41
+  title: Quest dependency order (topological sort)
+  category: datastructure
+  case_type: difficult
+  description: |
+    `prerequisites` maps each quest name to the list of quests that must be
+    completed before it. Quests that only appear inside a prerequisite list are also
+    quests (with no prerequisites). Return an order in which all quests can be
+    completed, where every quest comes after all of its prerequisites. When several
+    quests are available at the same time, pick them in alphabetical (ordinal)
+    order. If there is a cycle, throw InvalidOperationException. A null or empty
+    dictionary returns an empty list.
+  signature: |
+    public static class Solution
+    {
+        public static List<string> QuestOrder(Dictionary<string, List<string>> prerequisites);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static List<string> QuestOrder(Dictionary<string, List<string>> prerequisites)
+        {
+            var order = new List<string>();
+            if (prerequisites == null) return order;
+            var indegree = new Dictionary<string, int>();
+            var unlocks = new Dictionary<string, List<string>>();
+            foreach (var kv in prerequisites)
+            {
+                if (!indegree.ContainsKey(kv.Key)) indegree[kv.Key] = 0;
+                foreach (var pre in kv.Value ?? new List<string>())
+                {
+                    if (!indegree.ContainsKey(pre)) indegree[pre] = 0;
+                    indegree[kv.Key]++;
+                    if (!unlocks.TryGetValue(pre, out var l)) unlocks[pre] = l = new List<string>();
+                    l.Add(kv.Key);
+                }
+            }
+            var ready = new SortedSet<string>(indegree.Where(p => p.Value == 0).Select(p => p.Key), StringComparer.Ordinal);
+            while (ready.Count > 0)
+            {
+                var q = ready.Min; ready.Remove(q); order.Add(q);
+                if (!unlocks.TryGetValue(q, out var next)) continue;
+                foreach (var n in next) if (--indegree[n] == 0) ready.Add(n);
+            }
+            if (order.Count != indegree.Count) throw new InvalidOperationException("cycle");
+            return order;
+        }
+    }
+  tests: |
+    T("chain", () => Check.Seq(new[] { "a", "b", "c" }, Solution.QuestOrder(new Dictionary<string, List<string>> { ["c"] = new List<string> { "b" }, ["b"] = new List<string> { "a" } })));
+    T("alphabetical ties", () => Check.Seq(new[] { "x", "y", "z" }, Solution.QuestOrder(new Dictionary<string, List<string>> { ["z"] = new List<string>(), ["y"] = new List<string>(), ["x"] = new List<string>() })));
+    T("diamond", () => Check.Seq(new[] { "A", "B", "C", "D" }, Solution.QuestOrder(new Dictionary<string, List<string>> { ["D"] = new List<string> { "C", "B" }, ["B"] = new List<string> { "A" }, ["C"] = new List<string> { "A" } })));
+    T("prereq-only quest included", () => Check.Seq(new[] { "intro", "boss" }, Solution.QuestOrder(new Dictionary<string, List<string>> { ["boss"] = new List<string> { "intro" } })));
+    T("cycle throws", () => Check.Throws<InvalidOperationException>(() => Solution.QuestOrder(new Dictionary<string, List<string>> { ["a"] = new List<string> { "b" }, ["b"] = new List<string> { "a" } })));
+    T("self cycle throws", () => Check.Throws<InvalidOperationException>(() => Solution.QuestOrder(new Dictionary<string, List<string>> { ["a"] = new List<string> { "a" } })));
+    T("empty", () => Check.Eq(0, Solution.QuestOrder(new Dictionary<string, List<string>>()).Count));

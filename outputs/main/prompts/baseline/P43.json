@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nCompute damage dealt. If `attack` <= 0 the damage is 0. Otherwise damage is\nattack - defense (a negative defense counts as 0), but at least 1. If `critical`\nis true, double the damage (after applying the minimum of 1).\n\nUse this signature:\npublic static class Solution\n{\n    public static int CalculateDamage(int attack, int defense, bool critical);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nReturn the average of the damage values in `hits` as a double. If `hits` is\nnull or empty, return 0. The calculation must not overflow even when the list\ncontains very large values (for example several int.MaxValue entries).\n\nUse this signature:\npublic static class Solution\n{\n    public static double AverageDamage(List<int> hits);\n}\n"
+  }
+]

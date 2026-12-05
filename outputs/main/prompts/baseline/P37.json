@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement a cooldown for an ability. The ability starts ready. TryUse(time)\nreturns true and starts the cooldown at `time` if the ability is ready, otherwise\nreturns false. The ability is ready again when currentTime >= lastUseTime +\nduration. Remaining(time) returns the seconds left until ready (never negative).\nA negative duration throws ArgumentOutOfRangeException in the constructor.\n\nUse this signature:\npublic class Cooldown\n{\n    public Cooldown(float duration);\n    public bool IsReady(float currentTime);\n    public bool TryUse(float currentTime);\n    public float Remaining(float currentTime);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nReturn true if `name` is a valid player name: 3 to 16 characters long, only\nASCII letters (a-z, A-Z), digits (0-9) and underscores, and it must start with a\nletter. Null returns false.\n\nUse this signature:\npublic static class Solution\n{\n    public static bool IsValidPlayerName(string name);\n}\n"
+  }
+]

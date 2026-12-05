@@ -1,0 +1,8 @@
+public static class Solution
+{
+    public static float Lerp(float a, float b, float t)
+    {
+        t = Math.Clamp(t, 0f, 1f);
+        return a + (b - a) * t;
+    }
+}

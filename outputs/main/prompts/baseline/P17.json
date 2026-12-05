@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nConvert a world position to the grid cell that contains it. Cell (i, j) covers\nworld X in [i * cellSize, (i + 1) * cellSize) and the same for Y. Negative world\ncoordinates must map to negative cells (for example x = -0.5 with cellSize 1 is\ncell -1, not 0). If `cellSize` is less than or equal to 0, throw an\nArgumentException.\n\nUse this signature:\npublic static class Solution\n{\n    public static (int x, int y) WorldToGrid(float worldX, float worldY, float cellSize);\n}\n"
+  }
+]

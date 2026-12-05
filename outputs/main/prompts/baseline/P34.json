@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement a min-heap of integers (useful for event scheduling or A*).\nPush adds a value, Pop removes and returns the smallest value, Peek returns the\nsmallest without removing it, Count is the number of stored values. Duplicates\nare allowed. Pop and Peek on an empty heap throw InvalidOperationException.\n\nUse this signature:\npublic class MinHeap\n{\n    public int Count { get; }\n    public void Push(int value);\n    public int Pop();\n    public int Peek();\n}\n"
+  }
+]

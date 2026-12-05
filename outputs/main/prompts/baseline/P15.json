@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nReturn every grid cell on the straight line from (x0, y0) to (x1, y1) using\nBresenham's line algorithm, in order from the start to the end, including both\nendpoints. It must work for lines in every direction (any octant). Used for\nline-of-sight checks on a tile map.\n\nUse this signature:\npublic static class Solution\n{\n    public static List<(int x, int y)> GetLineCells(int x0, int y0, int x1, int y1);\n}\n"
+  }
+]

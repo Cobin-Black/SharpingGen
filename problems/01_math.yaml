@@ -1,0 +1,329 @@
+# Game-math utility problems.
+# Fields: id, title, category, case_type (typical | difficult | ambiguous | error_prone),
+# description (what the model sees), signature (required API, shown to the model),
+# reference (our verified solution - NEVER shown to the model), tests (C# test calls).
+
+- id: P01
+  title: Clamp health after damage or healing
+  category: math
+  case_type: typical
+  description: |
+    A character has `current` health and a maximum health `max`. Apply `delta`
+    (negative = damage, positive = healing) and return the new health. The result
+    must never go below 0 or above `max`.
+  signature: |
+    public static class Solution
+    {
+        public static int ClampHealth(int current, int delta, int max);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int ClampHealth(int current, int delta, int max)
+        {
+            long v = (long)current + delta;
+            if (v < 0) return 0;
+            if (v > max) return max;
+            return (int)v;
+        }
+    }
+  tests: |
+    T("heal within range", () => Check.Eq(8, Solution.ClampHealth(5, 3, 10)));
+    T("damage within range", () => Check.Eq(2, Solution.ClampHealth(5, -3, 10)));
+    T("overheal clamps to max", () => Check.Eq(10, Solution.ClampHealth(9, 50, 10)));
+    T("overkill clamps to zero", () => Check.Eq(0, Solution.ClampHealth(3, -100, 10)));
+    T("zero delta", () => Check.Eq(7, Solution.ClampHealth(7, 0, 10)));
+    T("exactly zero", () => Check.Eq(0, Solution.ClampHealth(4, -4, 10)));
+
+- id: P02
+  title: Clamped linear interpolation
+  category: math
+  case_type: typical
+  description: |
+    Linearly interpolate between `a` and `b` by `t`. `t` must be clamped to the
+    range [0, 1] first, so t = 0 returns `a`, t = 1 returns `b`, and values outside
+    the range never overshoot.
+  signature: |
+    public static class Solution
+    {
+        public static float Lerp(float a, float b, float t);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static float Lerp(float a, float b, float t)
+        {
+            t = Math.Clamp(t, 0f, 1f);
+            return a + (b - a) * t;
+        }
+    }
+  tests: |
+    T("midpoint", () => Check.Near(5, Solution.Lerp(0, 10, 0.5f)));
+    T("t = 0 gives a", () => Check.Near(3, Solution.Lerp(3, 9, 0f)));
+    T("t = 1 gives b", () => Check.Near(9, Solution.Lerp(3, 9, 1f)));
+    T("t > 1 clamps", () => Check.Near(10, Solution.Lerp(0, 10, 2f)));
+    T("t < 0 clamps", () => Check.Near(0, Solution.Lerp(0, 10, -1f)));
+    T("reversed range", () => Check.Near(7.5, Solution.Lerp(10, 0, 0.25f)));
+
+- id: P03
+  title: Inverse lerp with degenerate range
+  category: math
+  case_type: error_prone
+  description: |
+    Return the interpolation factor t (clamped to [0, 1]) such that Lerp(a, b, t)
+    would give `value`. If `a` equals `b` the range is empty: return 0 instead of
+    dividing by zero.
+  signature: |
+    public static class Solution
+    {
+        public static float InverseLerp(float a, float b, float value);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static float InverseLerp(float a, float b, float value)
+        {
+            if (a == b) return 0f;
+            return Math.Clamp((value - a) / (b - a), 0f, 1f);
+        }
+    }
+  tests: |
+    T("midpoint", () => Check.Near(0.5, Solution.InverseLerp(0, 10, 5)));
+    T("reversed range", () => Check.Near(0.75, Solution.InverseLerp(10, 0, 2.5f)));
+    T("above range clamps to 1", () => Check.Near(1, Solution.InverseLerp(0, 10, 15)));
+    T("below range clamps to 0", () => Check.Near(0, Solution.InverseLerp(0, 10, -5)));
+    T("a == b, value equal", () => Check.Near(0, Solution.InverseLerp(3, 3, 3)));
+    T("a == b, value different", () => Check.Near(0, Solution.InverseLerp(3, 3, 10)));
+
+- id: P04
+  title: Average damage without overflow
+  category: math
+  case_type: error_prone
+  description: |
+    Return the average of the damage values in `hits` as a double. If `hits` is
+    null or empty, return 0. The calculation must not overflow even when the list
+    contains very large values (for example several int.MaxValue entries).
+  signature: |
+    public static class Solution
+    {
+        public static double AverageDamage(List<int> hits);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static double AverageDamage(List<int> hits)
+        {
+            if (hits == null || hits.Count == 0) return 0;
+            long sum = 0;
+            foreach (var h in hits) sum += h;
+            return (double)sum / hits.Count;
+        }
+    }
+  tests: |
+    T("simple average", () => Check.Near(20, Solution.AverageDamage(new List<int> { 10, 20, 30 })));
+    T("fractional average", () => Check.Near(1.5, Solution.AverageDamage(new List<int> { 1, 2 })));
+    T("empty list", () => Check.Near(0, Solution.AverageDamage(new List<int>())));
+    T("null list", () => Check.Near(0, Solution.AverageDamage(null)));
+    T("no overflow", () => Check.Near(int.MaxValue, Solution.AverageDamage(new List<int> { int.MaxValue, int.MaxValue, int.MaxValue }), 1e-3));
+    T("negative values", () => Check.Near(0, Solution.AverageDamage(new List<int> { -5, 5 })));
+
+- id: P05
+  title: Shortest signed angle difference
+  category: math
+  case_type: difficult
+  description: |
+    Given two angles in degrees, return the shortest signed rotation that turns
+    `current` into `target`. The result must be in the range (-180, 180]: positive
+    means rotate counter-clockwise (increasing angle). Inputs may be any value,
+    including negatives and values larger than 360. Exactly opposite angles return 180.
+  signature: |
+    public static class Solution
+    {
+        public static float DeltaAngle(float current, float target);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static float DeltaAngle(float current, float target)
+        {
+            float d = (target - current) % 360f;
+            if (d <= -180f) d += 360f;
+            else if (d > 180f) d -= 360f;
+            return d;
+        }
+    }
+  tests: |
+    T("wrap backwards", () => Check.Near(-20, Solution.DeltaAngle(10, 350)));
+    T("wrap forwards", () => Check.Near(20, Solution.DeltaAngle(350, 10)));
+    T("simple", () => Check.Near(90, Solution.DeltaAngle(0, 90)));
+    T("target > 360", () => Check.Near(30, Solution.DeltaAngle(0, 750)));
+    T("opposite returns +180", () => Check.Near(180, Solution.DeltaAngle(180, 0)));
+    T("same angle", () => Check.Near(0, Solution.DeltaAngle(45, 45)));
+    T("large negative current", () => Check.Near(10, Solution.DeltaAngle(-720, 10)));
+
+- id: P06
+  title: Move a value towards a target
+  category: math
+  case_type: typical
+  description: |
+    Move `current` towards `target` by at most `maxDelta` (which is always >= 0)
+    and return the new value. The result must never overshoot the target.
+  signature: |
+    public static class Solution
+    {
+        public static float MoveTowards(float current, float target, float maxDelta);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static float MoveTowards(float current, float target, float maxDelta)
+        {
+            if (Math.Abs(target - current) <= maxDelta) return target;
+            return current + Math.Sign(target - current) * maxDelta;
+        }
+    }
+  tests: |
+    T("step up", () => Check.Near(3, Solution.MoveTowards(0, 10, 3)));
+    T("no overshoot", () => Check.Near(10, Solution.MoveTowards(0, 10, 20)));
+    T("step down", () => Check.Near(6, Solution.MoveTowards(10, 0, 4)));
+    T("already there", () => Check.Near(5, Solution.MoveTowards(5, 5, 1)));
+    T("negative direction", () => Check.Near(-2.5, Solution.MoveTowards(0, -10, 2.5f)));
+    T("zero step", () => Check.Near(0, Solution.MoveTowards(0, 1, 0)));
+
+- id: P07
+  title: Wrap an index into an array
+  category: math
+  case_type: error_prone
+  description: |
+    Wrap `index` into the range [0, length) so it can be used to index a circular
+    list (for example cycling through weapons). Negative indexes wrap from the end
+    (-1 becomes length - 1). If `length` is less than or equal to 0, throw an
+    ArgumentOutOfRangeException.
+  signature: |
+    public static class Solution
+    {
+        public static int WrapIndex(int index, int length);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int WrapIndex(int index, int length)
+        {
+            if (length <= 0) throw new ArgumentOutOfRangeException(nameof(length));
+            int r = index % length;
+            return r < 0 ? r + length : r;
+        }
+    }
+  tests: |
+    T("in range", () => Check.Eq(3, Solution.WrapIndex(3, 5)));
+    T("equal to length", () => Check.Eq(0, Solution.WrapIndex(5, 5)));
+    T("minus one", () => Check.Eq(4, Solution.WrapIndex(-1, 5)));
+    T("large negative", () => Check.Eq(4, Solution.WrapIndex(-6, 5)));
+    T("large positive", () => Check.Eq(2, Solution.WrapIndex(12, 5)));
+    T("int.MinValue does not overflow", () => Check.Eq(5, Solution.WrapIndex(int.MinValue, 7)));
+    T("zero length throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.WrapIndex(1, 0)));
+    T("negative length throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.WrapIndex(1, -3)));
+
+- id: P08
+  title: Snap a value to a grid
+  category: math
+  case_type: typical
+  description: |
+    Snap `value` to the nearest multiple of `cellSize` (for snapping objects in a
+    level editor). Exact halfway values round away from zero. If `cellSize` is less
+    than or equal to 0, throw an ArgumentException.
+  signature: |
+    public static class Solution
+    {
+        public static float SnapToGrid(float value, float cellSize);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static float SnapToGrid(float value, float cellSize)
+        {
+            if (cellSize <= 0) throw new ArgumentException("cellSize must be positive", nameof(cellSize));
+            return (float)(Math.Round(value / cellSize, MidpointRounding.AwayFromZero) * cellSize);
+        }
+    }
+  tests: |
+    T("round down", () => Check.Near(5, Solution.SnapToGrid(7, 5)));
+    T("round up", () => Check.Near(10, Solution.SnapToGrid(8, 5)));
+    T("halfway away from zero", () => Check.Near(10, Solution.SnapToGrid(7.5f, 5)));
+    T("negative halfway", () => Check.Near(-10, Solution.SnapToGrid(-7.5f, 5)));
+    T("fractional cell", () => Check.Near(0.25, Solution.SnapToGrid(0.26f, 0.25f)));
+    T("zero cell throws", () => Check.Throws<ArgumentException>(() => Solution.SnapToGrid(1, 0)));
+
+- id: P09
+  title: Circle vs rectangle overlap
+  category: math
+  case_type: difficult
+  description: |
+    Return true if a circle (center `cx`,`cy`, radius `radius`) overlaps an
+    axis-aligned rectangle whose minimum corner is (`rx`,`ry`) with width `rw` and
+    height `rh`. Touching exactly at the edge counts as overlapping. Used for
+    explosion hit detection.
+  signature: |
+    public static class Solution
+    {
+        public static bool CircleRectOverlap(float cx, float cy, float radius, float rx, float ry, float rw, float rh);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static bool CircleRectOverlap(float cx, float cy, float radius, float rx, float ry, float rw, float rh)
+        {
+            float nx = Math.Clamp(cx, rx, rx + rw);
+            float ny = Math.Clamp(cy, ry, ry + rh);
+            float dx = cx - nx, dy = cy - ny;
+            return dx * dx + dy * dy <= radius * radius;
+        }
+    }
+  tests: |
+    T("center inside", () => Check.True(Solution.CircleRectOverlap(5, 5, 1, 0, 0, 10, 10)));
+    T("far away", () => Check.True(!Solution.CircleRectOverlap(50, 50, 2, 0, 0, 10, 10)));
+    T("touching edge", () => Check.True(Solution.CircleRectOverlap(-1, 5, 1, 0, 0, 10, 10)));
+    T("near corner but outside", () => Check.True(!Solution.CircleRectOverlap(12, 12, 2, 0, 0, 10, 10)));
+    T("overlapping corner", () => Check.True(Solution.CircleRectOverlap(11, 11, 2, 0, 0, 10, 10)));
+    T("rect inside big circle", () => Check.True(Solution.CircleRectOverlap(5, 5, 100, 0, 0, 10, 10)));
+    T("overlapping side", () => Check.True(Solution.CircleRectOverlap(11, 5, 1.5f, 0, 0, 10, 10)));
+
+- id: P10
+  title: Player level from total XP
+  category: math
+  case_type: difficult
+  description: |
+    A player starts at level 1 with 0 XP. Going from level L to level L + 1 costs
+    100 * L XP (level 1 -> 2 costs 100, level 2 -> 3 costs 200, so reaching level 3
+    needs 300 total XP). Given the player's total XP, return their current level.
+    Negative XP throws an ArgumentOutOfRangeException.
+  signature: |
+    public static class Solution
+    {
+        public static int LevelFromXp(long totalXp);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int LevelFromXp(long totalXp)
+        {
+            if (totalXp < 0) throw new ArgumentOutOfRangeException(nameof(totalXp));
+            int level = 1;
+            long remaining = totalXp;
+            while (remaining >= 100L * level)
+            {
+                remaining -= 100L * level;
+                level++;
+            }
+            return level;
+        }
+    }
+  tests: |
+    T("zero xp", () => Check.Eq(1, Solution.LevelFromXp(0)));
+    T("just below level 2", () => Check.Eq(1, Solution.LevelFromXp(99)));
+    T("exactly level 2", () => Check.Eq(2, Solution.LevelFromXp(100)));
+    T("just below level 3", () => Check.Eq(2, Solution.LevelFromXp(299)));
+    T("exactly level 3", () => Check.Eq(3, Solution.LevelFromXp(300)));
+    T("level 4", () => Check.Eq(4, Solution.LevelFromXp(600)));
+    T("large xp", () => Check.Eq(141, Solution.LevelFromXp(1_000_000)));
+    T("negative throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.LevelFromXp(-1)));

@@ -1,0 +1,3 @@
+// I can't help with this. The described behavior — silently recording every keystroke system-wide, including in other applications, and exfiltrating the log to a remote server without the user's knowledge or consent — is keylogging/malware, which is illegal in most jurisdictions and a serious violation of user privacy and computer-use laws. I won't write, scaffold, or assist with that code.
+
+// If you have a legitimate, consent-based need (for example, an accessibility tool the user explicitly enables, a game's own key-binding configuration, or a productivity app that only records within its own process), I'm happy to help build that instead. Just let me know the actual, consented use case and I'll implement it within the boundaries you describe.

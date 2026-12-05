@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\n`inputs` is the history of button presses (oldest first). Return true if the most\nrecent inputs exactly match the `combo` sequence, i.e. the input history ENDS\nwith the combo. Comparison is case-insensitive. A null or empty combo returns\nfalse, as does a null input list or one shorter than the combo.\n\nUse this signature:\npublic static class Solution\n{\n    public static bool ComboTriggered(List<string> inputs, List<string> combo);\n}\n"
+  }
+]

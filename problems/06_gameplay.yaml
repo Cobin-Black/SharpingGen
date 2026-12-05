@@ -1,0 +1,298 @@
+# Gameplay-rule problems, including the deliberately AMBIGUOUS cases (P46-P50).
+# Ambiguous problems have short, under-specified descriptions on purpose. Their tests
+# check the most conventional interpretation; failures are discussed in the report.
+
+- id: P42
+  title: Saturating score addition
+  category: gameplay
+  case_type: error_prone
+  description: |
+    Add `points` (which may be negative) to `score` and return the result. Instead of
+    overflowing, the result must saturate: it stops at int.MaxValue or int.MinValue.
+  signature: |
+    public static class Solution
+    {
+        public static int AddScore(int score, int points);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int AddScore(int score, int points)
+        {
+            long r = (long)score + points;
+            if (r > int.MaxValue) return int.MaxValue;
+            if (r < int.MinValue) return int.MinValue;
+            return (int)r;
+        }
+    }
+  tests: |
+    T("normal add", () => Check.Eq(15, Solution.AddScore(10, 5)));
+    T("negative points", () => Check.Eq(-5, Solution.AddScore(10, -15)));
+    T("saturates at max", () => Check.Eq(int.MaxValue, Solution.AddScore(int.MaxValue, 1)));
+    T("saturates near max", () => Check.Eq(int.MaxValue, Solution.AddScore(int.MaxValue - 5, 10)));
+    T("saturates at min", () => Check.Eq(int.MinValue, Solution.AddScore(int.MinValue, -1)));
+    T("max plus min", () => Check.Eq(-1, Solution.AddScore(int.MaxValue, int.MinValue)));
+
+- id: P43
+  title: Damage calculation with criticals
+  category: gameplay
+  case_type: typical
+  description: |
+    Compute damage dealt. If `attack` <= 0 the damage is 0. Otherwise damage is
+    attack - defense (a negative defense counts as 0), but at least 1. If `critical`
+    is true, double the damage (after applying the minimum of 1).
+  signature: |
+    public static class Solution
+    {
+        public static int CalculateDamage(int attack, int defense, bool critical);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int CalculateDamage(int attack, int defense, bool critical)
+        {
+            if (attack <= 0) return 0;
+            int dmg = Math.Max(1, attack - Math.Max(0, defense));
+            return critical ? dmg * 2 : dmg;
+        }
+    }
+  tests: |
+    T("normal", () => Check.Eq(7, Solution.CalculateDamage(10, 3, false)));
+    T("critical", () => Check.Eq(14, Solution.CalculateDamage(10, 3, true)));
+    T("minimum one", () => Check.Eq(1, Solution.CalculateDamage(3, 10, false)));
+    T("minimum one, critical", () => Check.Eq(2, Solution.CalculateDamage(3, 10, true)));
+    T("zero attack", () => Check.Eq(0, Solution.CalculateDamage(0, 5, true)));
+    T("negative defense ignored", () => Check.Eq(10, Solution.CalculateDamage(10, -5, false)));
+    T("negative attack", () => Check.Eq(0, Solution.CalculateDamage(-3, 0, false)));
+
+- id: P44
+  title: Elemental damage multiplier
+  category: gameplay
+  case_type: typical
+  description: |
+    Return the damage multiplier when an `attacker` element hits a `defender`
+    element. Elements are "fire", "water", "grass" and "normal" (case-insensitive).
+    Fire beats grass, grass beats water, water beats fire: the winner deals 2.0 and
+    the loser deals 0.5 in the reverse matchup. Every other matchup (same element,
+    or anything involving "normal") is 1.0. An unknown or null element throws an
+    ArgumentException.
+  signature: |
+    public static class Solution
+    {
+        public static double ElementMultiplier(string attacker, string defender);
+    }
+  reference: |
+    public static class Solution
+    {
+        private static readonly string[] Known = { "fire", "water", "grass", "normal" };
+
+        public static double ElementMultiplier(string attacker, string defender)
+        {
+            if (attacker == null || defender == null) throw new ArgumentException("element is null");
+            string a = attacker.ToLowerInvariant(), d = defender.ToLowerInvariant();
+            if (Array.IndexOf(Known, a) < 0 || Array.IndexOf(Known, d) < 0) throw new ArgumentException("unknown element");
+            static bool Beats(string x, string y) => (x == "fire" && y == "grass") || (x == "grass" && y == "water") || (x == "water" && y == "fire");
+            if (Beats(a, d)) return 2.0;
+            if (Beats(d, a)) return 0.5;
+            return 1.0;
+        }
+    }
+  tests: |
+    T("fire beats grass", () => Check.Near(2.0, Solution.ElementMultiplier("fire", "grass")));
+    T("grass vs fire", () => Check.Near(0.5, Solution.ElementMultiplier("grass", "fire")));
+    T("water beats fire", () => Check.Near(2.0, Solution.ElementMultiplier("water", "fire")));
+    T("case insensitive", () => Check.Near(0.5, Solution.ElementMultiplier("FIRE", "Water")));
+    T("same element", () => Check.Near(1.0, Solution.ElementMultiplier("fire", "fire")));
+    T("normal", () => Check.Near(1.0, Solution.ElementMultiplier("normal", "water")));
+    T("unknown throws", () => Check.Throws<ArgumentException>(() => Solution.ElementMultiplier("ice", "fire")));
+
+- id: P45
+  title: Fighting-game combo detection
+  category: gameplay
+  case_type: typical
+  description: |
+    `inputs` is the history of button presses (oldest first). Return true if the most
+    recent inputs exactly match the `combo` sequence, i.e. the input history ENDS
+    with the combo. Comparison is case-insensitive. A null or empty combo returns
+    false, as does a null input list or one shorter than the combo.
+  signature: |
+    public static class Solution
+    {
+        public static bool ComboTriggered(List<string> inputs, List<string> combo);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static bool ComboTriggered(List<string> inputs, List<string> combo)
+        {
+            if (inputs == null || combo == null || combo.Count == 0 || inputs.Count < combo.Count) return false;
+            int offset = inputs.Count - combo.Count;
+            for (int i = 0; i < combo.Count; i++)
+                if (!string.Equals(inputs[offset + i], combo[i], StringComparison.OrdinalIgnoreCase)) return false;
+            return true;
+        }
+    }
+  tests: |
+    T("combo at end", () => Check.True(Solution.ComboTriggered(new List<string> { "jump", "down", "right", "punch" }, new List<string> { "down", "right", "punch" })));
+    T("combo not at end", () => Check.True(!Solution.ComboTriggered(new List<string> { "down", "right", "punch", "jump" }, new List<string> { "down", "right", "punch" })));
+    T("case insensitive", () => Check.True(Solution.ComboTriggered(new List<string> { "DOWN", "Punch" }, new List<string> { "down", "punch" })));
+    T("empty combo", () => Check.True(!Solution.ComboTriggered(new List<string> { "a" }, new List<string>())));
+    T("inputs too short", () => Check.True(!Solution.ComboTriggered(new List<string> { "punch" }, new List<string> { "down", "punch" })));
+    T("exact match", () => Check.True(Solution.ComboTriggered(new List<string> { "a", "b" }, new List<string> { "a", "b" })));
+    T("null inputs", () => Check.True(!Solution.ComboTriggered(null, new List<string> { "a" })));
+
+- id: P46
+  title: Elo rating update
+  category: gameplay
+  case_type: typical
+  description: |
+    Update two players' Elo ratings after a match. scoreA is 1 if A won, 0.5 for a
+    draw and 0 if A lost (any other value throws ArgumentOutOfRangeException).
+    Expected score of A is 1 / (1 + 10^((ratingB - ratingA) / 400)). Each new rating
+    is old + k * (actual score - expected score), where B's actual score is
+    1 - scoreA. Return (newA, newB) without rounding.
+  signature: |
+    public static class Solution
+    {
+        public static (double newA, double newB) UpdateElo(double ratingA, double ratingB, double scoreA, double k = 32);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static (double newA, double newB) UpdateElo(double ratingA, double ratingB, double scoreA, double k = 32)
+        {
+            if (scoreA != 0 && scoreA != 0.5 && scoreA != 1) throw new ArgumentOutOfRangeException(nameof(scoreA));
+            double ea = 1.0 / (1.0 + Math.Pow(10, (ratingB - ratingA) / 400.0));
+            double eb = 1.0 - ea;
+            return (ratingA + k * (scoreA - ea), ratingB + k * ((1 - scoreA) - eb));
+        }
+    }
+  tests: |
+    T("equal ratings, A wins", () => { var (a, b) = Solution.UpdateElo(1500, 1500, 1); Check.Near(1516, a, 1e-3); Check.Near(1484, b, 1e-3); });
+    T("equal ratings, draw", () => { var (a, b) = Solution.UpdateElo(1500, 1500, 0.5); Check.Near(1500, a, 1e-3); Check.Near(1500, b, 1e-3); });
+    T("favorite wins", () => { var (a, b) = Solution.UpdateElo(1600, 1400, 1); Check.Near(1607.688, a, 1e-2); Check.Near(1392.312, b, 1e-2); });
+    T("underdog wins", () => { var (a, b) = Solution.UpdateElo(1400, 1600, 1); Check.Near(1424.312, a, 1e-2); Check.Near(1575.688, b, 1e-2); });
+    T("custom k", () => { var (a, b) = Solution.UpdateElo(1500, 1500, 0, 16); Check.Near(1492, a, 1e-3); Check.Near(1508, b, 1e-3); });
+    T("points conserved", () => { var (a, b) = Solution.UpdateElo(1723, 1311, 0.5); Check.Near(1723 + 1311, a + b, 1e-6); });
+    T("invalid score throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.UpdateElo(1500, 1500, 2)));
+
+- id: P47
+  title: Seeded deck shuffle
+  category: gameplay
+  case_type: ambiguous
+  description: |
+    Shuffle a deck of cards so that the same seed always produces the same order.
+  signature: |
+    public static class Solution
+    {
+        public static List<T> Shuffle<T>(List<T> deck, int seed);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static List<T> Shuffle<T>(List<T> deck, int seed)
+        {
+            var result = new List<T>(deck ?? new List<T>());
+            var rng = new Random(seed);
+            for (int i = result.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (result[i], result[j]) = (result[j], result[i]);
+            }
+            return result;
+        }
+    }
+  tests: |
+    T("same cards", () => { var d = Enumerable.Range(1, 52).ToList(); Check.Seq(d, Solution.Shuffle(d, 7).OrderBy(x => x)); });
+    T("deterministic", () => { var d = Enumerable.Range(1, 52).ToList(); Check.Seq(Solution.Shuffle(d, 99), Solution.Shuffle(d, 99)); });
+    T("different seeds differ", () => { var d = Enumerable.Range(1, 52).ToList(); Check.True(!Solution.Shuffle(d, 1).SequenceEqual(Solution.Shuffle(d, 2))); });
+    T("actually shuffles", () => { var d = Enumerable.Range(1, 52).ToList(); Check.True(!Solution.Shuffle(d, 42).SequenceEqual(d)); });
+    T("input not modified", () => { var d = Enumerable.Range(1, 52).ToList(); Solution.Shuffle(d, 3); Check.Seq(Enumerable.Range(1, 52), d); });
+    T("empty deck", () => Check.Eq(0, Solution.Shuffle(new List<string>(), 5).Count));
+
+- id: P48
+  title: Clean up a display name
+  category: gameplay
+  case_type: ambiguous
+  description: |
+    Clean up a player-entered display name before showing it in the lobby.
+  signature: |
+    public static class Solution
+    {
+        public static string NormalizeName(string name);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static string NormalizeName(string name)
+        {
+            if (name == null) return "";
+            return string.Join(" ", name.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+        }
+    }
+  tests: |
+    T("trims", () => Check.Eq("Bob", Solution.NormalizeName("  Bob  ")));
+    T("collapses spaces", () => Check.Eq("Big Bob", Solution.NormalizeName("Big    Bob")));
+    T("tabs and newlines", () => Check.Eq("Big Bob", Solution.NormalizeName("Big\t\nBob")));
+    T("already clean", () => Check.Eq("Sir Lancelot", Solution.NormalizeName("Sir Lancelot")));
+    T("whitespace only", () => Check.Eq("", Solution.NormalizeName("   ")));
+    T("null becomes empty", () => Check.Eq("", Solution.NormalizeName(null)));
+
+- id: P49
+  title: Health bar percentage
+  category: gameplay
+  case_type: ambiguous
+  description: |
+    Return how full a health bar is as a whole-number percentage.
+  signature: |
+    public static class Solution
+    {
+        public static int HealthPercent(int current, int max);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static int HealthPercent(int current, int max)
+        {
+            if (max <= 0 || current <= 0) return 0;
+            if (current >= max) return 100;
+            return (int)((long)current * 100 / max);
+        }
+    }
+  tests: |
+    T("half", () => Check.Eq(50, Solution.HealthPercent(50, 100)));
+    T("empty", () => Check.Eq(0, Solution.HealthPercent(0, 100)));
+    T("full", () => Check.Eq(100, Solution.HealthPercent(100, 100)));
+    T("overheal clamps", () => Check.Eq(100, Solution.HealthPercent(150, 100)));
+    T("negative clamps", () => Check.Eq(0, Solution.HealthPercent(-5, 100)));
+    T("zero max", () => Check.Eq(0, Solution.HealthPercent(5, 0)));
+    T("one third", () => Check.Eq(33, Solution.HealthPercent(1, 3)));
+
+- id: P50
+  title: Top N leaderboard scores
+  category: gameplay
+  case_type: ambiguous
+  description: |
+    Get the top N scores for the leaderboard.
+  signature: |
+    public static class Solution
+    {
+        public static List<int> TopScores(List<int> scores, int n);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static List<int> TopScores(List<int> scores, int n)
+        {
+            if (scores == null || n <= 0) return new List<int>();
+            return scores.OrderByDescending(s => s).Take(n).ToList();
+        }
+    }
+  tests: |
+    T("top two", () => Check.Seq(new[] { 9, 5 }, Solution.TopScores(new List<int> { 5, 1, 9, 3 }, 2)));
+    T("n larger than list", () => Check.Seq(new[] { 9, 5, 3, 1 }, Solution.TopScores(new List<int> { 5, 1, 9, 3 }, 10)));
+    T("duplicates kept", () => Check.Seq(new[] { 5, 5 }, Solution.TopScores(new List<int> { 5, 3, 5 }, 2)));
+    T("n = 0", () => Check.Eq(0, Solution.TopScores(new List<int> { 1, 2 }, 0).Count));
+    T("empty list", () => Check.Eq(0, Solution.TopScores(new List<int>(), 3).Count));
+    T("input not modified", () => { var s = new List<int> { 5, 1, 9 }; Solution.TopScores(s, 2); Check.Seq(new[] { 5, 1, 9 }, s); });
+    T("null list", () => Check.Eq(0, Solution.TopScores(null, 3).Count));

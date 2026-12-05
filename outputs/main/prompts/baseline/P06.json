@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nMove `current` towards `target` by at most `maxDelta` (which is always >= 0)\nand return the new value. The result must never overshoot the target.\n\nUse this signature:\npublic static class Solution\n{\n    public static float MoveTowards(float current, float target, float maxDelta);\n}\n"
+  }
+]

@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nUpdate two players' Elo ratings after a match. scoreA is 1 if A won, 0.5 for a\ndraw and 0 if A lost (any other value throws ArgumentOutOfRangeException).\nExpected score of A is 1 / (1 + 10^((ratingB - ratingA) / 400)). Each new rating\nis old + k * (actual score - expected score), where B's actual score is\n1 - scoreA. Return (newA, newB) without rounding.\n\nUse this signature:\npublic static class Solution\n{\n    public static (double newA, double newB) UpdateElo(double ratingA, double ratingB, double scoreA, double k = 32);\n}\n"
+  }
+]

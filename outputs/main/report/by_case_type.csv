@@ -1,0 +1,9 @@
+model_name,case_type,baseline,improved
+gemini-flash,ambiguous,0.6,0.6
+gemini-flash,difficult,1.0,1.0
+gemini-flash,error_prone,1.0,0.8571428571428571
+gemini-flash,typical,1.0,1.0
+groq-qwen,ambiguous,0.7333333333333333,0.7333333333333333
+groq-qwen,difficult,0.8888888888888888,0.8222222222222222
+groq-qwen,error_prone,1.0,0.9047619047619048
+groq-qwen,typical,0.9855072463768116,0.9565217391304348

@@ -1,0 +1,7 @@
+model_name,condition,error_codes,count
+groq-qwen,baseline,CS0246,4
+gemini-flash,improved,CS0117,1
+groq-qwen,baseline,CS0103,1
+groq-qwen,baseline,CS0266,1
+groq-qwen,improved,CS0266,1
+groq-qwen,improved,CS1503,1

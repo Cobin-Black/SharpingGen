@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement an undo/redo history for a level editor value. Value starts at 0.\nExecute(delta) adds delta to Value and clears the redo history. Undo() reverts\nthe most recent executed (or redone) command and returns true, or returns false\nif there is nothing to undo. Redo() re-applies the most recently undone command\nand returns true, or returns false if there is nothing to redo.\n\nUse this signature:\npublic class CommandHistory\n{\n    public int Value { get; }\n    public void Execute(int delta);\n    public bool Undo();\n    public bool Redo();\n}\n"
+  }
+]

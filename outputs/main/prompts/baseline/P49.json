@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nReturn how full a health bar is as a whole-number percentage.\n\nUse this signature:\npublic static class Solution\n{\n    public static int HealthPercent(int current, int max);\n}\n"
+  }
+]

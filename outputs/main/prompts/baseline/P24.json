@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nFormat a gold amount for display:\n- absolute value below 1,000: the plain number (\"999\", \"0\").\n- below 1,000,000: thousands with suffix \"k\"; below 1,000,000,000: millions with\n  \"M\"; otherwise billions with \"B\" (no larger suffixes, so 5,000,000,000,000 is\n  \"5000B\").\n- Show one decimal digit, TRUNCATED (not rounded): 1,999 -> \"1.9k\". Drop \".0\":\n  1,000 -> \"1k\".\n- Negative amounts get a leading \"-\": -1,500 -> \"-1.5k\".\n\nUse this signature:\npublic static class Solution\n{\n    public static string FormatGold(long amount);\n}\n"
+  }
+]

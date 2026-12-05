@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nSplit a developer-console command line into tokens.\n- Tokens are separated by one or more whitespace characters.\n- Text inside double quotes is a single token (the quotes are removed), and may\n  contain spaces. `\"\"` produces an empty-string token.\n- The FIRST token (the command name) is converted to lower case; other tokens\n  keep their case.\n- A null, empty or whitespace-only input returns an empty list.\n- An unclosed quote throws a FormatException.\n\nUse this signature:\npublic static class Solution\n{\n    public static List<string> ParseCommand(string input);\n}\n"
+  }
+]

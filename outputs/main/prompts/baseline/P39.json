@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nImplement a simple publish/subscribe event bus for game events.\n- Subscribe(eventName, handler): handlers are called in subscription order; the\n  same handler subscribed twice is called twice.\n- Unsubscribe(eventName, handler): removes one subscription of that handler and\n  returns true, or returns false if it was not subscribed.\n- Publish(eventName, payload): calls every handler for that event with the\n  payload and returns how many handlers were called (0 for unknown events).\n- Handlers may Subscribe/Unsubscribe while a Publish is running; such changes\n  only take effect from the NEXT Publish (no exceptions, no skipped handlers).\n- A null eventName throws ArgumentNullException in Subscribe and Publish.\n\nUse this signature:\npublic class EventBus\n{\n    public void Subscribe(string eventName, Action<object> handler);\n    public bool Unsubscribe(string eventName, Action<object> handler);\n    public int Publish(string eventName, object payload);\n}\n"
+  }
+]

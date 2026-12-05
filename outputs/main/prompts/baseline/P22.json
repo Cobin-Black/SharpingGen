@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\n`inventory` maps item names to counts and `recipe` maps ingredient names to the\n(always positive) amount needed for ONE craft. Return the maximum number of\ntimes the recipe can be crafted with the inventory. Missing ingredients count as\n0. Extra inventory items are ignored. An empty recipe throws an ArgumentException.\n\nUse this signature:\npublic static class Solution\n{\n    public static int MaxCraftable(Dictionary<string, int> inventory, Dictionary<string, int> recipe);\n}\n"
+  }
+]

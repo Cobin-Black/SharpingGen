@@ -1,0 +1,16 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+
+# C# build scratch space
+.build/
+bin/
+obj/
+
+# dry-run output (real experiment output in outputs/main IS committed so results are reproducible)
+outputs/dryrun/
+manual_eval/dryrun_*

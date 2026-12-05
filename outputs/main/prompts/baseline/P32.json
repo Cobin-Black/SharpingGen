@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nConvert an integer from 1 to 3999 to a Roman numeral string (used for names like\n\"Dungeon IV\"). Use standard subtractive notation (4 = IV, 9 = IX, 40 = XL, ...).\nNumbers outside 1..3999 throw an ArgumentOutOfRangeException.\n\nUse this signature:\npublic static class Solution\n{\n    public static string ToRoman(int number);\n}\n"
+  }
+]

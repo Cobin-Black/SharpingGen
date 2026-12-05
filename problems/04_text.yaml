@@ -1,0 +1,356 @@
+# Text / parsing problems (chat, save files, commands, UI strings).
+
+- id: P26
+  title: Parse a console command
+  category: text
+  case_type: difficult
+  description: |
+    Split a developer-console command line into tokens.
+    - Tokens are separated by one or more whitespace characters.
+    - Text inside double quotes is a single token (the quotes are removed), and may
+      contain spaces. `""` produces an empty-string token.
+    - The FIRST token (the command name) is converted to lower case; other tokens
+      keep their case.
+    - A null, empty or whitespace-only input returns an empty list.
+    - An unclosed quote throws a FormatException.
+  signature: |
+    public static class Solution
+    {
+        public static List<string> ParseCommand(string input);
+    }
+  reference: |
+    using System.Text;
+
+    public static class Solution
+    {
+        public static List<string> ParseCommand(string input)
+        {
+            var tokens = new List<string>();
+            if (string.IsNullOrWhiteSpace(input)) return tokens;
+            var sb = new StringBuilder();
+            bool inQuotes = false, hasToken = false;
+            foreach (char c in input)
+            {
+                if (inQuotes)
+                {
+                    if (c == '"') inQuotes = false; else sb.Append(c);
+                }
+                else if (c == '"') { inQuotes = true; hasToken = true; }
+                else if (char.IsWhiteSpace(c))
+                {
+                    if (hasToken) { tokens.Add(sb.ToString()); sb.Clear(); hasToken = false; }
+                }
+                else { sb.Append(c); hasToken = true; }
+            }
+            if (inQuotes) throw new FormatException("Unclosed quote");
+            if (hasToken) tokens.Add(sb.ToString());
+            if (tokens.Count > 0) tokens[0] = tokens[0].ToLowerInvariant();
+            return tokens;
+        }
+    }
+  tests: |
+    T("simple", () => Check.Seq(new[] { "give", "sword", "3" }, Solution.ParseCommand("give sword 3")));
+    T("extra whitespace", () => Check.Seq(new[] { "tp", "10", "20" }, Solution.ParseCommand("  TP   10  20 ")));
+    T("quoted token", () => Check.Seq(new[] { "say", "hello world" }, Solution.ParseCommand("say \"hello world\"")));
+    T("empty quoted token", () => Check.Seq(new[] { "rename", "" }, Solution.ParseCommand("rename \"\"")));
+    T("only command lowercased", () => Check.Seq(new[] { "give", "Sword" }, Solution.ParseCommand("GIVE Sword")));
+    T("empty input", () => Check.Eq(0, Solution.ParseCommand("").Count));
+    T("unclosed quote throws", () => Check.Throws<FormatException>(() => Solution.ParseCommand("say \"oops")));
+
+- id: P27
+  title: Validate a player name
+  category: text
+  case_type: typical
+  description: |
+    Return true if `name` is a valid player name: 3 to 16 characters long, only
+    ASCII letters (a-z, A-Z), digits (0-9) and underscores, and it must start with a
+    letter. Null returns false.
+  signature: |
+    public static class Solution
+    {
+        public static bool IsValidPlayerName(string name);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static bool IsValidPlayerName(string name)
+        {
+            if (name == null || name.Length < 3 || name.Length > 16) return false;
+            static bool Letter(char c) => (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+            if (!Letter(name[0])) return false;
+            foreach (char c in name)
+                if (!(Letter(c) || (c >= '0' && c <= '9') || c == '_')) return false;
+            return true;
+        }
+    }
+  tests: |
+    T("valid", () => Check.True(Solution.IsValidPlayerName("Hero_01")));
+    T("too short", () => Check.True(!Solution.IsValidPlayerName("ab")));
+    T("16 chars ok", () => Check.True(Solution.IsValidPlayerName("a234567890123456")));
+    T("17 chars too long", () => Check.True(!Solution.IsValidPlayerName("a2345678901234567")));
+    T("starts with digit", () => Check.True(!Solution.IsValidPlayerName("1Hero")));
+    T("starts with underscore", () => Check.True(!Solution.IsValidPlayerName("_hero")));
+    T("symbol", () => Check.True(!Solution.IsValidPlayerName("Hero!")));
+    T("non-ascii letter", () => Check.True(!Solution.IsValidPlayerName("Héro")));
+    T("null", () => Check.True(!Solution.IsValidPlayerName(null)));
+
+- id: P28
+  title: Format a speedrun timer
+  category: text
+  case_type: error_prone
+  description: |
+    Format a duration in seconds for a timer. Fractional seconds are dropped
+    (floored). Below one hour use "mm:ss" (two digits each, e.g. "01:05"). From one
+    hour up use "h:mm:ss" where hours have no padding (e.g. "1:00:00",
+    "10:02:05"). Negative values and NaN display as "00:00".
+  signature: |
+    public static class Solution
+    {
+        public static string FormatTime(double seconds);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static string FormatTime(double seconds)
+        {
+            if (double.IsNaN(seconds) || seconds < 0) return "00:00";
+            long total = (long)Math.Floor(seconds);
+            long h = total / 3600, m = (total % 3600) / 60, s = total % 60;
+            return h > 0 ? $"{h}:{m:00}:{s:00}" : $"{m:00}:{s:00}";
+        }
+    }
+  tests: |
+    T("zero", () => Check.Eq("00:00", Solution.FormatTime(0)));
+    T("floors fraction", () => Check.Eq("00:59", Solution.FormatTime(59.99)));
+    T("minutes", () => Check.Eq("01:01", Solution.FormatTime(61)));
+    T("just under an hour", () => Check.Eq("59:59", Solution.FormatTime(3599)));
+    T("one hour", () => Check.Eq("1:00:00", Solution.FormatTime(3600)));
+    T("long run", () => Check.Eq("10:02:05", Solution.FormatTime(36125.5)));
+    T("negative", () => Check.Eq("00:00", Solution.FormatTime(-5)));
+    T("NaN", () => Check.Eq("00:00", Solution.FormatTime(double.NaN)));
+
+- id: P29
+  title: Parse a key=value save file
+  category: text
+  case_type: typical
+  description: |
+    Parse a simple save file into a dictionary. Lines are separated by "\n" or
+    "\r\n". Each data line has the form key=value: split at the FIRST '=' (values may
+    contain '='), and trim whitespace around the key and value. Ignore blank lines,
+    lines whose first non-space character is '#', lines without '=', and lines with
+    an empty key. If a key appears more than once, the last value wins. A null input
+    returns an empty dictionary.
+  signature: |
+    public static class Solution
+    {
+        public static Dictionary<string, string> ParseSaveData(string text);
+    }
+  reference: |
+    public static class Solution
+    {
+        public static Dictionary<string, string> ParseSaveData(string text)
+        {
+            var result = new Dictionary<string, string>();
+            if (text == null) return result;
+            foreach (var raw in text.Split('\n'))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                int eq = line.IndexOf('=');
+                if (eq < 0) continue;
+                var key = line.Substring(0, eq).Trim();
+                if (key.Length == 0) continue;
+                result[key] = line.Substring(eq + 1).Trim();
+            }
+            return result;
+        }
+    }
+  tests: |
+    T("two keys", () => { var d = Solution.ParseSaveData("level=3\nname=Bob"); Check.Eq("3", d["level"]); Check.Eq("Bob", d["name"]); Check.Eq(2, d.Count); });
+    T("comments and blanks", () => { var d = Solution.ParseSaveData("# save v1\n\nhp=10\n   # note"); Check.Eq(1, d.Count); Check.Eq("10", d["hp"]); });
+    T("value with equals", () => Check.Eq("a=b", Solution.ParseSaveData("expr=a=b")["expr"]));
+    T("trims", () => Check.Eq("Bob the Brave", Solution.ParseSaveData("  name =  Bob the Brave  ")["name"]));
+    T("CRLF line endings", () => { var d = Solution.ParseSaveData("a=1\r\nb=2\r\n"); Check.Eq("1", d["a"]); Check.Eq("2", d["b"]); });
+    T("last duplicate wins", () => Check.Eq("2", Solution.ParseSaveData("x=1\nx=2")["x"]));
+    T("invalid lines ignored", () => Check.Eq(1, Solution.ParseSaveData("noequals\n=novalue\nok=1").Count));
+    T("null", () => Check.Eq(0, Solution.ParseSaveData(null).Count));
+
+- id: P30
+  title: Word-wrap dialogue text
+  category: text
+  case_type: difficult
+  description: |
+    Word-wrap dialogue text into lines of at most `maxWidth` characters.
+    - Words are separated by any whitespace; output lines join words with single
+      spaces and have no leading or trailing spaces.
+    - Fill lines greedily: put as many words on a line as fit.
+    - A word longer than `maxWidth` starts on a new line (if the current line is not
+      empty) and is cut into pieces of `maxWidth` characters; its last piece may be
+      followed by more words on the same line if they fit.
+    - Null, empty or whitespace-only text returns an empty list.
+    - `maxWidth` < 1 throws ArgumentOutOfRangeException.
+  signature: |
+    public static class Solution
+    {
+        public static List<string> WrapText(string text, int maxWidth);
+    }
+  reference: |
+    using System.Text;
+
+    public static class Solution
+    {
+        public static List<string> WrapText(string text, int maxWidth)
+        {
+            if (maxWidth < 1) throw new ArgumentOutOfRangeException(nameof(maxWidth));
+            var lines = new List<string>();
+            if (string.IsNullOrWhiteSpace(text)) return lines;
+            var words = text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+            var cur = new StringBuilder();
+            foreach (var word in words)
+            {
+                string w = word;
+                if (w.Length > maxWidth)
+                {
+                    if (cur.Length > 0) { lines.Add(cur.ToString()); cur.Clear(); }
+                    while (w.Length > maxWidth) { lines.Add(w.Substring(0, maxWidth)); w = w.Substring(maxWidth); }
+                    cur.Append(w);
+                    continue;
+                }
+                if (cur.Length == 0) cur.Append(w);
+                else if (cur.Length + 1 + w.Length <= maxWidth) cur.Append(' ').Append(w);
+                else { lines.Add(cur.ToString()); cur.Clear().Append(w); }
+            }
+            if (cur.Length > 0) lines.Add(cur.ToString());
+            return lines;
+        }
+    }
+  tests: |
+    T("two lines", () => Check.Seq(new[] { "the quick", "brown fox" }, Solution.WrapText("the quick brown fox", 10)));
+    T("fits on one line", () => Check.Seq(new[] { "hello" }, Solution.WrapText("hello", 10)));
+    T("width 1", () => Check.Seq(new[] { "a", "b", "c" }, Solution.WrapText("a b c", 1)));
+    T("long word split", () => Check.Seq(new[] { "abcd", "efgh", "ij" }, Solution.WrapText("abcdefghij", 4)));
+    T("long word between words", () => Check.Seq(new[] { "hi", "abcd", "efgh", "yo" }, Solution.WrapText("hi abcdefgh yo", 4)));
+    T("collapses whitespace", () => Check.Seq(new[] { "spaced out" }, Solution.WrapText("  spaced   out  ", 20)));
+    T("empty text", () => Check.Eq(0, Solution.WrapText("", 5).Count));
+    T("zero width throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.WrapText("abc", 0)));
+
+- id: P31
+  title: Chat profanity filter
+  category: text
+  case_type: ambiguous
+  description: |
+    Write a chat filter that censors banned words in a message by replacing them
+    with asterisks.
+  signature: |
+    public static class Solution
+    {
+        public static string Censor(string message, List<string> bannedWords);
+    }
+  reference: |
+    using System.Text.RegularExpressions;
+
+    public static class Solution
+    {
+        public static string Censor(string message, List<string> bannedWords)
+        {
+            if (string.IsNullOrEmpty(message) || bannedWords == null) return message;
+            foreach (var w in bannedWords)
+            {
+                if (string.IsNullOrEmpty(w)) continue;
+                message = Regex.Replace(message, @"\b" + Regex.Escape(w) + @"\b",
+                    m => new string('*', m.Length), RegexOptions.IgnoreCase);
+            }
+            return message;
+        }
+    }
+  tests: |
+    T("basic", () => Check.Eq("you are a ****", Solution.Censor("you are a noob", new List<string> { "noob" })));
+    T("case insensitive, keeps punctuation", () => Check.Eq("****!", Solution.Censor("NOOB!", new List<string> { "noob" })));
+    T("whole words only", () => Check.Eq("snoober", Solution.Censor("snoober", new List<string> { "noob" })));
+    T("multiple words", () => Check.Eq("*** *** ****", Solution.Censor("bad bad word", new List<string> { "bad", "word" })));
+    T("nothing banned", () => Check.Eq("hello there", Solution.Censor("hello there", new List<string> { "noob" })));
+    T("empty message", () => Check.Eq("", Solution.Censor("", new List<string> { "x" })));
+
+- id: P32
+  title: Roman numerals for level names
+  category: text
+  case_type: typical
+  description: |
+    Convert an integer from 1 to 3999 to a Roman numeral string (used for names like
+    "Dungeon IV"). Use standard subtractive notation (4 = IV, 9 = IX, 40 = XL, ...).
+    Numbers outside 1..3999 throw an ArgumentOutOfRangeException.
+  signature: |
+    public static class Solution
+    {
+        public static string ToRoman(int number);
+    }
+  reference: |
+    using System.Text;
+
+    public static class Solution
+    {
+        public static string ToRoman(int number)
+        {
+            if (number < 1 || number > 3999) throw new ArgumentOutOfRangeException(nameof(number));
+            int[] values = { 1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1 };
+            string[] symbols = { "M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I" };
+            var sb = new StringBuilder();
+            for (int i = 0; i < values.Length; i++)
+                while (number >= values[i]) { number -= values[i]; sb.Append(symbols[i]); }
+            return sb.ToString();
+        }
+    }
+  tests: |
+    T("1", () => Check.Eq("I", Solution.ToRoman(1)));
+    T("4", () => Check.Eq("IV", Solution.ToRoman(4)));
+    T("9", () => Check.Eq("IX", Solution.ToRoman(9)));
+    T("14", () => Check.Eq("XIV", Solution.ToRoman(14)));
+    T("1994", () => Check.Eq("MCMXCIV", Solution.ToRoman(1994)));
+    T("3999", () => Check.Eq("MMMCMXCIX", Solution.ToRoman(3999)));
+    T("0 throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.ToRoman(0)));
+    T("4000 throws", () => Check.Throws<ArgumentOutOfRangeException>(() => Solution.ToRoman(4000)));
+
+- id: P33
+  title: Parse dice notation
+  category: text
+  case_type: difficult
+  description: |
+    Parse tabletop dice notation such as "2d6+3", "d20" or "3D8-2" into
+    (count, sides, modifier).
+    - Format: optional count, the letter 'd' (either case), sides, then an optional
+      "+N" or "-N" modifier. Surrounding whitespace is ignored; no spaces inside.
+    - A missing count means 1; a missing modifier means 0.
+    - count must be 1..100 and sides must be 2..1000.
+    - Anything invalid (including null) throws a FormatException.
+  signature: |
+    public static class Solution
+    {
+        public static (int count, int sides, int modifier) ParseDice(string notation);
+    }
+  reference: |
+    using System.Text.RegularExpressions;
+
+    public static class Solution
+    {
+        public static (int count, int sides, int modifier) ParseDice(string notation)
+        {
+            if (notation == null) throw new FormatException("null notation");
+            var m = Regex.Match(notation.Trim(), @"^(\d*)[dD](\d+)([+-]\d+)?$");
+            if (!m.Success) throw new FormatException("bad dice notation");
+            int count = m.Groups[1].Value.Length == 0 ? 1 : int.Parse(m.Groups[1].Value);
+            int sides = int.Parse(m.Groups[2].Value);
+            int mod = m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0;
+            if (count < 1 || count > 100 || sides < 2 || sides > 1000) throw new FormatException("out of range");
+            return (count, sides, mod);
+        }
+    }
+  tests: |
+    T("full", () => Check.Eq((2, 6, 3), Solution.ParseDice("2d6+3")));
+    T("implicit count", () => Check.Eq((1, 20, 0), Solution.ParseDice("d20")));
+    T("uppercase and negative", () => Check.Eq((3, 8, -2), Solution.ParseDice("3D8-2")));
+    T("surrounding whitespace", () => Check.Eq((1, 4, 0), Solution.ParseDice(" 1d4 ")));
+    T("missing sides throws", () => Check.Throws<FormatException>(() => Solution.ParseDice("2d")));
+    T("garbage throws", () => Check.Throws<FormatException>(() => Solution.ParseDice("abc")));
+    T("zero count throws", () => Check.Throws<FormatException>(() => Solution.ParseDice("0d6")));
+    T("one-sided die throws", () => Check.Throws<FormatException>(() => Solution.ParseDice("2d1")));
+    T("null throws", () => Check.Throws<FormatException>(() => Solution.ParseDice(null)));

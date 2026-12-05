@@ -1,0 +1,6 @@
+[
+  {
+    "role": "user",
+    "content": "Write C# code for this task:\n\nThe map is given as an array of equal-length strings. 'S' is the start, 'E' is\nthe exit, '#' is a wall and '.' is floor. Moving one tile up, down, left or right\ncosts one step (no diagonals). Return the minimum number of steps from S to E,\nor -1 if the exit cannot be reached. If the map has no 'S' or no 'E', throw an\nArgumentException.\n\nUse this signature:\npublic static class Solution\n{\n    public static int ShortestPath(string[] map);\n}\n"
+  }
+]

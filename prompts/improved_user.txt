@@ -1,0 +1,9 @@
+## Task
+{description}
+
+## Required API
+```csharp
+{signature}
+```
+
+Return the complete implementation as a single ```csharp code block.
